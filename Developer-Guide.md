@@ -1,36 +1,144 @@
 # Developer Guide
 
-This guide explains how to navigate the repository, follow coding standards, and contribute effectively. It complements [CI/CD](CI-CD) workflow expectations and the [Security Model](Security-Model).
+This guide explains how to navigate the repository, follow coding standards, and contribute effectively. It complements the [CI/CD](CI-CD) workflow and [Security Model](Security-Model) documentation. By contributing, you agree to follow the [Code of Conduct](https://github.com/3xpyth0n/leyzen-vault/blob/main/CODE_OF_CONDUCT.md).
 
 ## Repository Layout
-- `compose/` – Python utilities that generate `docker-compose.yml` and `haproxy/haproxy.cfg` from plugin metadata.
-- `orchestrator/` – Flask application code (blueprints, services, templates, static assets).
-- `docker-proxy/` – Hardened reverse proxy for Docker Engine interactions.
-- `cli/` – Go source for `leyzenctl` commands.
-- `vault_plugins/` – Built-in service plugins (Filebrowser, Paperless) and shared plugin base class.
-- `leyzen_common/` – Shared helpers for environment parsing and utilities used by the builder.
 
-## Coding Standards
-- Python modules import `from __future__ import annotations`, use explicit typing, and keep functions small. Follow the import ordering and logging patterns already present in services and blueprints.
-- Avoid introducing new dependencies without updating the relevant `requirements.txt` files.
-- Front-end assets use modern ES modules and Tailwind; edit source files in `orchestrator/styles/` and rebuild via `npm run build:css` when necessary.
-- Shell scripts must stay POSIX-compatible and should run through `shellcheck` when modified.
+- `compose/` – Python utilities that generate `docker-compose.yml` and `haproxy/haproxy.cfg` from plugin metadata
+- `orchestrator/` – Flask application code (blueprints, services, templates, static assets)
+- `docker-proxy/` – Hardened reverse proxy for Docker Engine interactions
+- `cli/` – Go source for `leyzenctl` commands and interactive TUI
+- `vault_plugins/` – Built-in service plugins (Filebrowser, Paperless) and shared plugin base class
+- `leyzen_common/` – Shared helpers for environment parsing and utilities used across services
 
-## Development Workflow
-1. Fork the repository and create a topic branch from `main`.
-2. Copy `env.template` to `.env`, populate secrets, and run `./install.sh` to build `leyzenctl`.
-3. Use `./leyzenctl build` and `./leyzenctl start` to validate changes locally; capture logs or screenshots for UI updates.
-4. Update documentation in `docs/wiki/` (and the live GitHub Wiki) when behavior changes.
-5. Commit using the four-line message format (context, change, testing, impact) and open a pull request.
+## Contribution Workflow
 
-```bash
-# Example local test loop
-./leyzenctl build
-./leyzenctl start
-./leyzenctl status
+### Getting Started
+
+1. **Fork** `leyzen-vault` on GitHub and clone your fork locally
+2. **Create a topic branch** from `main` with a descriptive name (e.g., `feature/plugin-s3-backend`)
+3. **Set up your environment**:
+   ```bash
+   cp env.template .env
+   # Edit .env with required secrets
+   ./install.sh  # Build leyzenctl
+   ```
+4. **Test your changes** before opening a pull request
+
+### Testing Expectations
+
+Before submitting a pull request:
+
+- Run `./leyzenctl build` to regenerate images and assets
+- Run `./leyzenctl start` (or `./leyzenctl restart` for existing environments) to verify the stack boots without errors
+- Inspect regenerated `docker-compose.yml` and `haproxy/haproxy.cfg` when changes impact plugins, routing, or environment handling
+- Add or update documentation when behavior or workflows change
+
+If automated tests become available, include their output in your pull request description.
+
+### Commit Message Convention
+
+We follow a lightweight format for clear history:
+
+- A short, English subject line (≤ 72 characters)
+- A body of up to four lines answering:
+  1. **Context** – Why the change is needed
+  2. **Change** – What was done
+  3. **Testing** – Which `./leyzenctl` actions or checks were run
+  4. **Impact** – What reviewers or operators should watch for
+
+Example:
+```
+Refine plugin bootstrap logging
+
+Plugin resolution failures now appear in CLI output.
+Ran ./leyzenctl build and ./leyzenctl start locally.
+Expect clearer troubleshooting with no config changes.
 ```
 
-Refer to [Plugins](Plugins) for extension patterns and [FAQ](FAQ) for common troubleshooting steps.
+### Pull Request Checklist
+
+When opening a pull request:
+
+- Confirm all commits follow the message convention above
+- Reference related issues or discussions
+- Include screenshots or recordings for user-facing changes (dashboard, TUI)
+- Note any documentation you updated
+- Mention if changes require coordination with downstream deployments
+
+## Coding Standards
+
+### Python Guidelines
+
+For code in `orchestrator/`, `docker-proxy/`, and `compose/`:
+
+- Keep `from __future__ import annotations` at the top of new modules
+- Add precise type hints, docstrings, and descriptive variable names
+- Follow existing patterns for helper functions and small, testable methods
+- Use dataclasses or typed dictionaries instead of loosely typed structures
+- Group imports: standard library, third-party, then local imports
+
+### Configuration and Logging
+
+- Read request-scoped objects through Flask's `current_app.config` helpers
+- Avoid storing global mutable state outside service classes
+- Use timezone stored in `Settings.timezone` for all timestamps: `datetime.now(settings.timezone)`
+- Route operational logs through `FileLogger` and keep secrets out of log messages
+- Prefer `.log()` for structured entries; use `.warning()` only for noteworthy anomalies
+
+### Flask Blueprints & Templates
+
+- Blueprints should only call into services or helpers from `orchestrator/services` and `orchestrator/blueprints/utils.py`
+- Do not access Docker or filesystem resources directly from views
+- Prefer returning dictionaries and letting Flask/Jinja render templates
+- Templates are hand-authored HTML—respect semantic layout and accessibility cues (ARIA attributes, alt text, button labels)
+- Keep inline scripts out of templates; place JS in `static/js` modules
+
+### Front-End Assets
+
+- **JavaScript**: Modules live under `static/js/` using modern ES modules. Use `const`/`let`, async/await, and `fetch`. Shared utilities belong in `static/js/core/` or `static/js/charts/`
+- **Styling**: Tailwind utilities are compiled from `styles/tailwind.css` via `npm run build:css`. Edit source files there, not the generated `static/tailwind.css`
+- **Assets**: Reference files under `/orchestrator/static/...` in templates and ensure cache-busting via `asset_version`
+
+### Go CLI Development
+
+For code in `cli/`:
+
+- Follow Go naming conventions and package organization
+- Keep commands focused and composable
+- Use Bubbletea models for TUI components
+- Validate configuration inputs before executing Docker commands
+
+### Error Handling
+
+- Raise custom exceptions inheriting from local error base classes (e.g., `DockerProxyError`)
+- Surface human-readable messages to the dashboard and CLI
+- Guard asynchronous worker loops with targeted `try/except` blocks
+- Keep background threads, SSE streaming, and rotation mechanics inside `RotationService`
+
+## Testing & Verification
+
+- For Python syntax safety: `python -m compileall orchestrator docker-proxy compose vault_plugins`
+- When touching front-end assets: run `npm install` (once) then `npm run build:css` inside `orchestrator/`
+- For Docker Compose or shell scripts: validate with `docker compose config` and `shellcheck` where available
+- Manual smoke tests: start the stack with `docker compose up --build` and visit the orchestrator dashboard to confirm rotation metrics stream
+
+## Reporting Issues
+
+Search the [issue tracker](https://github.com/3xpyth0n/leyzen-vault/issues) before filing a new report. When opening an issue, include:
+
+- Clear reproduction steps, including `./leyzenctl` commands executed
+- Expected versus actual results
+- Relevant logs, screenshots, or generated artifacts
+
+Security issues should be reported privately following the [Security Policy](https://github.com/3xpyth0n/leyzen-vault/blob/main/SECURITY.md).
+
+## Additional Resources
+
+- [Plugins](Plugins) – Writing and testing service extensions
+- [FAQ](FAQ) – Common troubleshooting steps
+- [CI/CD](CI-CD) – Automated validation and release workflows
+- [Architecture](Architecture) – Runtime internals and rotation flow
 
 ---
 ← [Previous](CI-CD) | [Home](Home) | [Next](FAQ)
