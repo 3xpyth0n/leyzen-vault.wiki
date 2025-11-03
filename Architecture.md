@@ -3,6 +3,7 @@
 Leyzen Vault orchestrates a moving-target defense pipeline that rebuilds Docker artifacts, rotates plugin workloads, and front-ends everything with HAProxy. The workflow is deterministic yet intentionally ephemeral—containers are routinely recycled and health-checked to frustrate static reconnaissance.
 
 ## System Diagram
+
 ```mermaid
 graph TD
     A[leyzenctl CLI] --> B[Compose Builder]
@@ -24,6 +25,7 @@ graph TD
 - **Rotation telemetry** caches metrics, uptime history, and container state snapshots for the dashboard’s SSE stream.
 
 ## Rotation Loop
+
 1. `leyzenctl` executes `compose/build.py`, which loads `.env`, resolves the active plugin, and combines plugin services with HAProxy, Docker proxy, and orchestrator definitions.
 2. The orchestrator starts, loads settings, and initializes `RotationService`, `DockerProxyService`, and `FileLogger` instances. Background workers stop existing containers, shuffle the plugin’s replicas, and promote a single healthy instance.
 3. Rotation workers cycle through allowlisted containers at the configured interval, using the Docker proxy to start/stop replicas while updating telemetry history.
@@ -37,4 +39,5 @@ graph TD
 Dive into the [Security Model](Security-Model) for control-plane protections and [Telemetry](Telemetry) for monitoring internals.
 
 ---
+
 ← [Previous](Quickstart) | [Home](Home) | [Next](Security-Model)

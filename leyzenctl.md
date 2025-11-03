@@ -22,10 +22,15 @@ Running `leyzenctl` without arguments launches an interactive terminal UI that d
 - **Automatic initialization** – Empty `.env` files are populated from `env.template` on first run
 
 The TUI supports multiple views accessible via keyboard shortcuts:
-- **Dashboard** (default) – Container status and quick actions
-- **Logs** (`l`) – Stream logs from containers
-- **Config** (`c`) – View and navigate all environment variables
-- **Wizard** (`w`) – Interactive configuration setup
+
+- **Dashboard** (default) – Container status and quick actions with context-sensitive footer hints
+- **Logs** (`l`) – Stream logs from containers with filtered control characters
+- **Config** (`c`) – View and navigate all environment variables organized by logical categories (Vault, Docker Proxy, Filebrowser, Paperless, CSP, Proxy, General). Features include:
+  - Password visibility toggle (Space key) to reveal/hide sensitive values (passwords, secrets, tokens, keys)
+  - Scrollable viewport with navigation via arrow keys, page up/down, home/end
+- **Wizard** (`w`) – Interactive configuration setup with one-field-per-page interface using Previous (`←`) and Next (`→`) arrow keys and progress indicator
+
+To exit the TUI, press **CTRL+C** (requires double-press confirmation to prevent accidental exits when typing in wizard fields). All views display context-sensitive footer hints that update based on the current view.
 
 Use `--no-ui` flag to disable the interactive mode for headless automation and CI pipelines.
 
@@ -65,10 +70,13 @@ The configuration wizard provides a guided setup experience:
 ```
 
 The wizard presents configuration fields one at a time with:
-- Previous/Next navigation using arrow keys
+
+- Previous/Next navigation using arrow keys (`←` and `→`)
 - Progress indicator showing completion status
-- Automatic initialization from `env.template` when `.env` is empty
-- Support for all environment variables in `.env`
+- Automatic initialization from `env.template` when `.env` is empty, copying all template variables to enable immediate configuration
+- Support for all environment variables in `.env` (dynamically loaded, supporting unlimited variable configuration)
+- All fields are optional, allowing flexible configuration for optional values
+- Automatic return to dashboard after completion with ephemeral success messages
 
 ### Command-Line Configuration
 
@@ -92,4 +100,5 @@ The CLI shells out to `compose/build.py` for manifest regeneration and to `docke
 For detailed setup instructions, see the [Quickstart](Quickstart) guide. To extend the platform, review the [Plugins](Plugins) documentation.
 
 ---
+
 ← [Previous](Security-Model) | [Home](Home) | [Next](Plugins)

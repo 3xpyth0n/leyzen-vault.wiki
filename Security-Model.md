@@ -84,6 +84,7 @@ The `docker-proxy` service enforces strict access controls:
 ### State Transition Validation
 
 Dashboard control endpoints validate state transitions to prevent unsafe operations:
+
 - `kill` operations cannot run while rotation is active
 - `rotate` requires an active rotation loop
 - Container lifecycle operations wait for health checks before promotion
@@ -105,17 +106,31 @@ Dashboard control endpoints validate state transitions to prevent unsafe operati
 
 ## Vulnerability Reporting
 
-If you discover a security vulnerability, please report it privately:
+Leyzen Vault takes the security of the platform and downstream operators seriously. If you discover a security vulnerability, please report it privately using the channel below:
 
-- **[GitHub Security Advisories](https://github.com/3xpyth0n/leyzen-vault/security/advisories/new)** – Preferred channel for encrypted communication and tracking
+- **[GitHub Security Advisories](https://github.com/3xpyth0n/leyzen-vault/security/advisories/new)** – Preferred channel for encrypted communication and tracking remediation
 
-**Do not** open public GitHub issues, pull requests, or discussions for security reports.
+**Do not** open public GitHub issues, pull requests, or discussions for security reports. We will coordinate with you on fix timelines and public disclosure after a mitigation is available.
+
+### What to Include
+
+To help us triage quickly, please share:
+
+- A description of the issue and the potential impact
+- Steps to reproduce, including the `./leyzenctl` commands or configuration used
+- Any logs, stack traces, or proof-of-concept exploits that demonstrate the vulnerability
 
 ### Response Timeline
 
-- **Acknowledgement:** Within 2 business days
-- **Initial assessment:** Within 5 business days
-- **Fix or mitigation:** Targeted within 30 days for high-impact issues, 90 days for lower-severity findings
+- **Acknowledgement:** Within 2 business days of receiving your report
+- **Initial assessment:** Within 5 business days. We may contact you for additional information or reproduction steps
+- **Fix or mitigation:** Targeted within 30 days for high-impact issues and 90 days for lower-severity findings
+
+We will keep you informed of our progress and coordinate disclosure once a fix or mitigation is ready.
+
+### Supported Versions
+
+The `main` branch and the most recent tagged release receive security patches. Older tags and forks may remain available for reference but do not receive fixes. When in doubt, upgrade to the latest release before requesting support.
 
 ## Configuration Security
 
@@ -133,11 +148,14 @@ If you discover a security vulnerability, please report it privately:
 
 ## Operational Considerations
 
-- **Session cookies** default to `Secure`, but HTTP-only deployments must explicitly set `VAULT_SESSION_COOKIE_SECURE=false`
-- **Captcha and rate limiting** rely on in-memory stores and reset on process restart—consider Redis for horizontal scaling
-- **Docker proxy interactions** trust upstream TLS termination—add mutual TLS or network ACLs when running across separate networks
+- **Session cookies** default to `Secure`, but HTTP-only deployments must explicitly set `VAULT_SESSION_COOKIE_SECURE=false`. Ensure proxies terminate HTTPS before disabling this protection
+- **Captcha and rate limiting** rely on in-memory stores and reset on process restart—consider Redis for horizontal scaling if running multiple orchestrator instances
+- **Docker proxy interactions** trust upstream TLS termination—add mutual TLS or network-level ACLs when running outside a single Docker network
+- **Logging** routes operational logs through structured file logging, with all entries sanitized to remove control characters before writing to disk, mitigating log-forging attacks
+- **Cached state** in the Docker proxy is bounded by short TTLs to avoid leaking stale information while minimizing proxy traffic
 
 For additional security guidance when extending the platform, review [Plugins](Plugins) and [CI/CD](CI-CD) documentation.
 
 ---
+
 ← [Previous](Architecture) | [Home](Home) | [Next](leyzenctl)

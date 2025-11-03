@@ -17,24 +17,34 @@ This guide explains how to navigate the repository, follow coding standards, and
 
 1. **Fork** `leyzen-vault` on GitHub and clone your fork locally
 2. **Create a topic branch** from `main` with a descriptive name (e.g., `feature/plugin-s3-backend`)
-3. **Set up your environment**:
-   ```bash
-   cp env.template .env
-   # Edit .env with required secrets
-   ./install.sh  # Build leyzenctl
-   ```
-4. **Test your changes** before opening a pull request
+3. **Commit regularly** following the message guidance below
+4. **Test everything** through the project CLI (`./leyzenctl`) before opening a pull request
+5. **Open a pull request** from your forked branch back to `main` and request review
+
+Keeping each branch scoped to a single improvement helps reviewers merge your work quickly.
+
+### Local Environment Setup
+
+Follow the installation prerequisites listed in the [README](https://github.com/3xpyth0n/leyzen-vault/blob/main/README.md):
+
+```bash
+cp env.template .env
+# Edit .env with required secrets
+./install.sh  # Build leyzenctl
+```
+
+Use `./leyzenctl` for all lifecycle commands (`build`, `start`, `restart`, `stop`, etc.). Direct Docker commands or manual invocations of the Compose builder are unsupported and may leave the generated artifacts inconsistent.
 
 ### Testing Expectations
 
 Before submitting a pull request:
 
 - Run `./leyzenctl build` to regenerate images and assets
-- Run `./leyzenctl start` (or `./leyzenctl restart` for existing environments) to verify the stack boots without errors
-- Inspect regenerated `docker-compose.yml` and `haproxy/haproxy.cfg` when changes impact plugins, routing, or environment handling
-- Add or update documentation when behavior or workflows change
+- Run `./leyzenctl start` (or `./leyzenctl restart` for existing environments) to rebuild the Compose and HAProxy configurations and verify the stack boots without errors
+- Inspect the regenerated `docker-compose.yml` and `haproxy/haproxy.cfg` when your change impacts plugins, routing, or environment handling
+- Update relevant pages in the [GitHub Wiki](https://github.com/3xpyth0n/leyzen-vault/wiki) when behavior or workflows change
 
-If automated tests become available, include their output in your pull request description.
+If automated tests or additional checks become available, include their output in your pull request description.
 
 ### Commit Message Convention
 
@@ -48,6 +58,7 @@ We follow a lightweight format for clear history:
   4. **Impact** – What reviewers or operators should watch for
 
 Example:
+
 ```
 Refine plugin bootstrap logging
 
@@ -58,15 +69,19 @@ Expect clearer troubleshooting with no config changes.
 
 ### Pull Request Checklist
 
-When opening a pull request:
+When opening a pull request, please:
 
 - Confirm all commits follow the message convention above
-- Reference related issues or discussions
-- Include screenshots or recordings for user-facing changes (dashboard, TUI)
-- Note any documentation you updated
-- Mention if changes require coordination with downstream deployments
+- Reference related issues or discussions so maintainers can track context
+- Include screenshots or recordings for user-facing changes to the orchestrator dashboard or TUI
+- Note any documentation you updated or intentionally left unchanged
+- Mention if the change requires coordination with downstream deployments
+
+Reviewers rely on this information to prioritize and merge contributions.
 
 ## Coding Standards
+
+For detailed internal coding guidelines, see [`AGENTS.md`](https://github.com/3xpyth0n/leyzen-vault/blob/main/AGENTS.md) in the main repository. Below is a summary of key practices:
 
 ### Python Guidelines
 
@@ -121,7 +136,7 @@ For code in `cli/`:
 - For Python syntax safety: `python -m compileall orchestrator docker-proxy compose vault_plugins`
 - When touching front-end assets: run `npm install` (once) then `npm run build:css` inside `orchestrator/`
 - For Docker Compose or shell scripts: validate with `docker compose config` and `shellcheck` where available
-- Manual smoke tests: start the stack with `docker compose up --build` and visit the orchestrator dashboard to confirm rotation metrics stream
+- Manual smoke tests: start the stack with `./leyzenctl start` and visit the orchestrator dashboard to confirm rotation metrics stream
 
 ## Reporting Issues
 
@@ -141,4 +156,5 @@ Security issues should be reported privately following the [Security Policy](htt
 - [Architecture](Architecture) – Runtime internals and rotation flow
 
 ---
+
 ← [Previous](CI-CD) | [Home](Home) | [Next](FAQ)
