@@ -1,6 +1,6 @@
 # Security Model
 
-Leyzen Vault implements a defense-in-depth security architecture to protect the orchestrator, rotation control plane, and plugin workloads. The system assumes HAProxy terminates TLS in front of the stack, but every component exposes configuration overrides for hardened environments.
+Leyzen Vault implements a defense-in-depth security architecture to protect the orchestrator, rotation control plane, and vault service. The system assumes HAProxy terminates TLS in front of the stack, but every component exposes configuration overrides for hardened environments.
 
 ## Security Philosophy
 
@@ -10,6 +10,45 @@ The platform assumes adversaries actively probe static infrastructure. Leyzen Va
 2. **Regenerating configuration artifacts** – Every lifecycle command rebuilds Compose and HAProxy configs
 3. **Minimizing attack surfaces** – Strict allowlists, privilege separation, and authenticated control planes
 4. **Enforcing multiple security layers** – No single point of failure in the security model
+5. **End-to-end encryption** – Files encrypted client-side before upload, ensuring zero-knowledge architecture
+
+## End-to-End Encryption (E2EE)
+
+Leyzen Vault implements true end-to-end encryption to protect file contents at rest and in transit.
+
+### Client-Side Encryption
+
+- **Encryption before upload** – Files are encrypted in the user's browser using Web Crypto API (AES-GCM) before being uploaded to the server
+- **Key generation** – Encryption keys are generated client-side using cryptographically secure random number generators
+- **Key management** – Encryption keys are never transmitted to or stored on the server
+- **Zero-knowledge architecture** – The server never sees encryption keys or decrypted content
+
+### Server-Side Storage
+
+- **Encrypted data only** – The server stores only encrypted file blobs and associated metadata (file ID, size, upload timestamp)
+- **No plaintext** – No decrypted file contents are ever stored on the server
+- **No key storage** – Encryption keys are never stored on the server
+- **Integrity verification** – Files are verified using SHA-256 hashes to detect tampering
+
+### Client-Side Decryption
+
+- **Download flow** – Encrypted files are retrieved from storage and sent to the client
+- **Browser decryption** – Decryption happens entirely in the user's browser using the encryption key
+- **Secure key transmission** – Keys are embedded in share URLs (as URL fragments) or stored client-side, never transmitted in plaintext
+- **No server-side decryption** – The server never performs decryption operations
+
+### Encryption Key Rotation
+
+- **Per-file keys** – Each file is encrypted with its own unique encryption key
+- **Key rotation** – New uploads use fresh encryption keys, ensuring forward secrecy
+- **Share link security** – Share links embed encryption keys in URL fragments, making them accessible only to users with the full URL
+
+### Security Benefits
+
+- **Server compromise resilience** – Even if the server is compromised, file contents remain protected because encryption keys are not stored on the server
+- **Data privacy** – The server operator cannot read file contents
+- **Regulatory compliance** – E2EE helps meet requirements for data protection and privacy
+- **Moving-target defense** – Combined with container rotation, E2EE provides multiple layers of security
 
 ## Perimeter and Transport Controls
 
@@ -73,7 +112,7 @@ The `docker-proxy` service enforces strict access controls:
 
 - **Bearer token authentication** – All requests must include a valid `DOCKER_PROXY_TOKEN`
 - **Endpoint allowlist** – Only `inspect`, `start`, `stop`, `wait`, and `unpause` operations are permitted
-- **Container name filtering** – Container names must match an allowlist derived from `VAULT_WEB_CONTAINERS`
+- **Container name filtering** – Container names must match an allowlist derived from vault container names
 
 ### Control Action Auditing
 
@@ -153,8 +192,9 @@ The `main` branch and the most recent tagged release receive security patches. O
 - **Docker proxy interactions** trust upstream TLS termination—add mutual TLS or network-level ACLs when running outside a single Docker network
 - **Logging** routes operational logs through structured file logging, with all entries sanitized to remove control characters before writing to disk, mitigating log-forging attacks
 - **Cached state** in the Docker proxy is bounded by short TTLs to avoid leaking stale information while minimizing proxy traffic
+- **File encryption** ensures that even if storage is compromised, file contents remain protected through client-side encryption
 
-For additional security guidance when extending the platform, review [Plugins](Plugins) and [CI/CD](CI-CD) documentation.
+For additional security guidance, review the [Vault](Vault) documentation for E2EE details and [CI/CD](CI-CD) for deployment practices.
 
 ---
 

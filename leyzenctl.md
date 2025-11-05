@@ -25,7 +25,7 @@ The TUI supports multiple views accessible via keyboard shortcuts:
 
 - **Dashboard** (default) – Container status and quick actions with context-sensitive footer hints
 - **Logs** (`l`) – Stream logs from containers with filtered control characters
-- **Config** (`c`) – View and navigate all environment variables organized by logical categories (Vault, Docker Proxy, Filebrowser, Paperless, CSP, Proxy, General). Features include:
+- **Config** (`c`) – View and navigate all environment variables organized by logical categories (Vault, Docker Proxy, CSP, Proxy, General). Features include:
   - Password visibility toggle (Space key) to reveal/hide sensitive values (passwords, secrets, tokens, keys)
   - Scrollable viewport with navigation via arrow keys, page up/down, home/end
 - **Wizard** (`w`) – Interactive configuration setup with one-field-per-page interface using Previous (`←`) and Next (`→`) arrow keys and progress indicator
@@ -97,8 +97,8 @@ Use `--env-file` to work with alternate environment files:
 
 The CLI shells out to `compose/build.py` for manifest regeneration and to `docker compose` for runtime control. Errors from either step exit non-zero so automation can catch failures early. All configuration changes trigger automatic artifact regeneration to ensure consistency.
 
-For detailed setup instructions, see the [Quickstart](Quickstart) guide. To extend the platform, review the [Plugins](Plugins) documentation.
+For detailed setup instructions, see the [Quickstart](Quickstart) guide. To learn about the vault service, review the [Vault](Vault) documentation.
 
 ---
 
-← [Previous](Security-Model) | [Home](Home) | [Next](Plugins)
+← [Previous](Security-Model) | [Home](Home) | [Next](Vault)

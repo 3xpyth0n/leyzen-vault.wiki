@@ -4,19 +4,21 @@ This guide explains how to navigate the repository, follow coding standards, and
 
 ## Repository Layout
 
-- `compose/` – Python utilities that generate `docker-compose.yml` and `haproxy/haproxy.cfg` from plugin metadata
-- `orchestrator/` – Flask application code (blueprints, services, templates, static assets)
-- `docker-proxy/` – Hardened reverse proxy for Docker Engine interactions
-- `cli/` – Go source for `leyzenctl` commands and interactive TUI
-- `vault_plugins/` – Built-in service plugins (Filebrowser, Paperless) and shared plugin base class
-- `leyzen_common/` – Shared helpers for environment parsing and utilities used across services
+**Note**: All paths in this section are relative to the repository root.
+
+- `src/compose/` – Python utilities that generate `docker-compose.yml` and `haproxy/haproxy.cfg` for the vault service
+- `src/orchestrator/` – Flask application code (blueprints, services, templates, static assets)
+- `src/vault/` – Vault service application code (blueprints, services, models, templates, static assets for encrypted file storage)
+- `infra/docker-proxy/` – Hardened reverse proxy for Docker Engine interactions
+- `tools/cli/` – Go source for `leyzenctl` commands and interactive TUI
+- `src/common/` – Shared helpers for environment parsing and utilities used across services
 
 ## Contribution Workflow
 
 ### Getting Started
 
 1. **Fork** `leyzen-vault` on GitHub and clone your fork locally
-2. **Create a topic branch** from `main` with a descriptive name (e.g., `feature/plugin-s3-backend`)
+2. **Create a topic branch** from `main` with a descriptive name (e.g., `feature/vault-sharing-improvements`)
 3. **Commit regularly** following the message guidance below
 4. **Test everything** through the project CLI (`./leyzenctl`) before opening a pull request
 5. **Open a pull request** from your forked branch back to `main` and request review
@@ -41,7 +43,7 @@ Before submitting a pull request:
 
 - Run `./leyzenctl build` to regenerate images and assets
 - Run `./leyzenctl start` (or `./leyzenctl restart` for existing environments) to rebuild the Compose and HAProxy configurations and verify the stack boots without errors
-- Inspect the regenerated `docker-compose.yml` and `haproxy/haproxy.cfg` when your change impacts plugins, routing, or environment handling
+- Inspect the regenerated `docker-compose.yml` and `haproxy/haproxy.cfg` when your change impacts vault service routing or environment handling
 - Update relevant pages in the [GitHub Wiki](https://github.com/3xpyth0n/leyzen-vault/wiki) when behavior or workflows change
 
 If automated tests or additional checks become available, include their output in your pull request description.
@@ -60,9 +62,9 @@ We follow a lightweight format for clear history:
 Example:
 
 ```
-Refine plugin bootstrap logging
+Refine vault service logging
 
-Plugin resolution failures now appear in CLI output.
+Vault service errors now appear in CLI output.
 Ran ./leyzenctl build and ./leyzenctl start locally.
 Expect clearer troubleshooting with no config changes.
 ```
@@ -85,7 +87,7 @@ For detailed internal coding guidelines, see [`AGENTS.md`](https://github.com/3x
 
 ### Python Guidelines
 
-For code in `orchestrator/`, `docker-proxy/`, and `compose/`:
+For code in `src/orchestrator/`, `src/vault/`, `infra/docker-proxy/`, and `src/compose/`:
 
 - Keep `from __future__ import annotations` at the top of new modules
 - Add precise type hints, docstrings, and descriptive variable names
@@ -101,9 +103,21 @@ For code in `orchestrator/`, `docker-proxy/`, and `compose/`:
 - Route operational logs through `FileLogger` and keep secrets out of log messages
 - Prefer `.log()` for structured entries; use `.warning()` only for noteworthy anomalies
 
+### Vault Service Development
+
+For code in `src/vault/`:
+
+- Blueprints handle HTTP routes for file operations (`files.py`), authentication (`auth.py`), and security (`security.py`)
+- Services encapsulate business logic: `FileStorage`, `AuditService`, `ShareService`, `RateLimiter`
+- Models define database schemas for files, shares, and audit logs
+- Static assets include JavaScript for client-side encryption (`vault.js`), upload/download handling, and UI components
+- Templates provide HTML interfaces for file management and sharing
+- Client-side encryption uses Web Crypto API (AES-GCM) - see `static/vault.js` for implementation
+- Never store encryption keys on the server; all encryption/decryption happens client-side
+
 ### Flask Blueprints & Templates
 
-- Blueprints should only call into services or helpers from `orchestrator/services` and `orchestrator/blueprints/utils.py`
+- Blueprints should only call into services or helpers from `src/orchestrator/services` and `src/orchestrator/blueprints/utils.py`
 - Do not access Docker or filesystem resources directly from views
 - Prefer returning dictionaries and letting Flask/Jinja render templates
 - Templates are hand-authored HTML—respect semantic layout and accessibility cues (ARIA attributes, alt text, button labels)
@@ -117,7 +131,7 @@ For code in `orchestrator/`, `docker-proxy/`, and `compose/`:
 
 ### Go CLI Development
 
-For code in `cli/`:
+For code in `tools/cli/`:
 
 - Follow Go naming conventions and package organization
 - Keep commands focused and composable
@@ -133,10 +147,10 @@ For code in `cli/`:
 
 ## Testing & Verification
 
-- For Python syntax safety: `python -m compileall orchestrator docker-proxy compose vault_plugins`
-- When touching front-end assets: run `npm install` (once) then `npm run build:css` inside `orchestrator/`
+- For Python syntax safety: `python -m compileall src/orchestrator src/vault infra/docker-proxy src/compose`
+- When touching front-end assets: run `npm install` (once) then `npm run build:css` inside `src/orchestrator/` or `src/vault/`
 - For Docker Compose or shell scripts: validate with `docker compose config` and `shellcheck` where available
-- Manual smoke tests: start the stack with `./leyzenctl start` and visit the orchestrator dashboard to confirm rotation metrics stream
+- Manual smoke tests: start the stack with `./leyzenctl start` and visit the orchestrator dashboard to confirm rotation metrics stream, and the vault service to verify file encryption/decryption
 
 ## Reporting Issues
 
@@ -150,7 +164,7 @@ Security issues should be reported privately following the [Security Policy](htt
 
 ## Additional Resources
 
-- [Plugins](Plugins) – Writing and testing service extensions
+- [Vault](Vault) – Vault service architecture and E2EE implementation
 - [FAQ](FAQ) – Common troubleshooting steps
 - [CI/CD](CI-CD) – Automated validation and release workflows
 - [Architecture](Architecture) – Runtime internals and rotation flow

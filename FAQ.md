@@ -24,7 +24,7 @@ Press **CTRL+C** to exit. The CLI requires a double-press confirmation to preven
 
 ## HAProxy returns 503 after rotation. What should I check?
 
-Confirm the active plugin exposes healthy replicas. Run `./leyzenctl status` to inspect containers and review `haproxy/haproxy.cfg` for correct backend names. If necessary, restart the stack:
+Confirm the vault service exposes healthy replicas. Run `./leyzenctl status` to inspect containers and review `haproxy/haproxy.cfg` for correct backend names. If necessary, restart the stack:
 
 ```bash
 ./leyzenctl restart
@@ -71,7 +71,7 @@ Press `l` in the interactive dashboard to switch to the logs view. Logs stream i
 
 ## How do I view or edit configuration in the TUI?
 
-Press `c` to open the Config view, which displays all environment variables organized by logical categories (Vault, Docker Proxy, Filebrowser, Paperless, CSP, Proxy, General). Use arrow keys, page up/down, home/end to navigate through the list. Press Space to toggle password visibility for sensitive values.
+Press `c` to open the Config view, which displays all environment variables organized by logical categories (Vault, Docker Proxy, CSP, Proxy, General). Use arrow keys, page up/down, home/end to navigate through the list. Press Space to toggle password visibility for sensitive values.
 
 ## Can I edit docker-compose.yml directly?
 
@@ -91,7 +91,38 @@ Use the `--env-file` flag:
 
 This applies to all commands and ensures the selected environment file is used for both configuration and Docker Compose generation.
 
-## Still have questions?
+## How does end-to-end encryption work?
+
+Files are encrypted in your browser using Web Crypto API (AES-GCM) before upload. The encryption key is generated client-side and never transmitted to the server. The server stores only encrypted data and never has access to encryption keys or decrypted content. When downloading, files are decrypted entirely in your browser. See the [Vault](Vault) and [Security Model](Security-Model) documentation for details.
+
+## What happens if I lose my encryption key?
+
+If you lose the encryption key for a file, you cannot decrypt it. The server never stores encryption keys, so there is no way to recover them. Always keep backup copies of your encryption keys or use share links that include the key in the URL fragment.
+
+## Can the server operator read my files?
+
+No. Files are encrypted client-side before upload, and the server never receives encryption keys. Even if the server is compromised, file contents remain protected because encryption keys are not stored on the server.
+
+## How secure are share links?
+
+Share links embed encryption keys in URL fragments (the part after `#`). This means:
+
+- The key is not sent to the server when accessing the share link
+- Only users with the full URL (including the fragment) can decrypt the file
+- Share links can be configured with expiration times and download limits
+- The server never sees the encryption key, even when accessing share links
+
+## How do I verify file integrity?
+
+The vault service uses SHA-256 hashes to verify file integrity. Each file's hash is stored with its metadata. You can verify integrity through the web interface or by checking the file metadata API endpoint.
+
+## What is the maximum file size I can upload?
+
+The default maximum file size is 100MB, configurable via `VAULT_MAX_FILE_SIZE_MB` in your `.env` file. The maximum allowed is 10GB (10240MB).
+
+## How does rate limiting work?
+
+Uploads are rate-limited per IP address to prevent abuse. The default limit is 50 uploads per hour per IP, configurable via `VAULT_MAX_UPLOADS_PER_HOUR`. If you exceed the limit, you'll need to wait before uploading more files.
 
 Capture logs from `/orchestrator/logs` (or use the TUI logs view) and consult the [Developer Guide](Developer-Guide) before filing an issue. For security-related questions, see the [Security Model](Security-Model) documentation.
 

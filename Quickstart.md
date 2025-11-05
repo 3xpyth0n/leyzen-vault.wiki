@@ -1,6 +1,6 @@
 # Quickstart
 
-This guide prepares a local workstation to run Leyzen Vault with rotating services. It assumes Docker Desktop or Engine with Compose v2 is installed and that you plan to operate the stack through the bundled `leyzenctl` CLI.
+This guide prepares a local workstation to run Leyzen Vault, a secure encrypted file vault with end-to-end encryption and moving-target defense. It assumes Docker Desktop or Engine with Compose v2 is installed and that you plan to operate the stack through the bundled `leyzenctl` CLI.
 
 ## Prerequisites
 
@@ -40,13 +40,18 @@ The wizard guides you through all configuration fields one at a time with:
 
 ### Option 2: Manual Configuration
 
-Edit `.env` directly. At minimum, set `VAULT_USER`, `VAULT_PASS`, `VAULT_SECRET_KEY`, and `DOCKER_PROXY_TOKEN`. Plugin selection and rotation intervals default to the bundled Filebrowser demo but can be tuned:
+Edit `.env` directly. At minimum, set `VAULT_USER`, `VAULT_PASS`, `VAULT_SECRET_KEY`, and `DOCKER_PROXY_TOKEN`. Vault configuration and rotation intervals can be tuned:
 
 ```bash
 # Example minimal overrides inside .env
-VAULT_SERVICE=filebrowser
+VAULT_USER=admin
+VAULT_PASS=your-secure-password
+VAULT_SECRET_KEY=your-secret-key-generate-with-openssl-rand-hex-32
+DOCKER_PROXY_TOKEN=your-docker-proxy-token-generate-with-openssl-rand-base64-32
 VAULT_WEB_REPLICAS=3
 VAULT_ROTATION_INTERVAL=120
+VAULT_MAX_FILE_SIZE_MB=100
+VAULT_MAX_UPLOADS_PER_HOUR=50
 PROXY_TRUST_COUNT=1
 ```
 
@@ -61,6 +66,8 @@ PROXY_TRUST_COUNT=1
    ./leyzenctl start
    ```
 3. Sign in at `http://localhost:8080/orchestrator` using the `.env` credentials. The dashboard starts rotation workers after authentication so telemetry feeds immediately.
+
+4. Access the vault service at `http://localhost:8080` to upload and manage encrypted files. Files are encrypted client-side before upload, ensuring the server never sees plaintext data.
 
 ## Interactive Dashboard
 

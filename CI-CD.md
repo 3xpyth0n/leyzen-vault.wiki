@@ -5,14 +5,14 @@ Leyzen Vault relies on GitHub Actions to enforce syntax safety, importability, a
 ## Continuous Integration
 
 - `.github/workflows/ci.yml` defines two jobs:
-  - **Python syntax check** – Installs orchestrator and docker-proxy dependencies, compiles Python bytecode, and runs `ruff` linting across orchestrator, docker-proxy, compose, and plugin packages.
+  - **Python syntax check** – Installs orchestrator, vault, and docker-proxy dependencies, compiles Python bytecode, and runs `ruff` linting across orchestrator, vault, docker-proxy, and compose packages.
   - **Runtime import validation** – Repeats dependency installation and imports every Python module recursively to catch missing dependencies or syntax errors during import time.
 - Both jobs target Python 3.13 on `ubuntu-latest` runners and gate merges into `main`.
 
 ```yaml
 # Snippet from ci.yml
 - name: Validate Python bytecode
-  run: python -m compileall orchestrator docker-proxy compose vault_plugins
+  run: python -m compileall orchestrator vault docker-proxy compose
 ```
 
 ## Release Workflow
