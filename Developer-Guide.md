@@ -118,7 +118,7 @@ For code in `src/vault/`:
 - **Vue.js SPA Frontend** (`src/vault/static/`) – Vue.js 3 SPA with Vite, Vue Router, and Pinia for state management
 - **Client-side Encryption** – Uses Web Crypto API (AES-GCM) for client-side encryption/decryption
 - **REST API v2** – Comprehensive RESTful API with JWT authentication for all operations
-- **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys and permissions
+- **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys
 - **Key Management** – Hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys
 - Never store encryption keys on the server; all encryption/decryption happens client-side
 

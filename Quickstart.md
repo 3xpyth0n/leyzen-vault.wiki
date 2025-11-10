@@ -83,7 +83,7 @@ PROXY_TRUST_COUNT=1
 
 5. Access the vault service at `http://localhost:8080` to upload and manage encrypted files. The Vue.js SPA frontend provides a modern interface for file management. Files are encrypted client-side before upload, ensuring the server never sees plaintext data.
 
-6. **VaultSpaces**: Create your first VaultSpace to organize files. Each VaultSpace has its own encryption keys and permissions, enabling secure organization and collaboration.
+6. **VaultSpaces**: Create your first VaultSpace to organize files. Each VaultSpace has its own encryption keys, enabling secure organization and collaboration.
 
 ## Interactive Dashboard
 

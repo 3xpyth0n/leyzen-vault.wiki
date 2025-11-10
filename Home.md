@@ -16,7 +16,7 @@ Traditional infrastructure presents static targets that attackers can probe and 
 
 - **Encrypted Vault Service** – The unified file storage service with client-side encryption. Files are encrypted in the browser using Web Crypto API (AES-GCM) before upload. The server stores only encrypted data, ensuring zero-knowledge architecture. Container rotation provides moving-target defense. Built with Vue.js SPA frontend and REST API v2.
 - **PostgreSQL Database** – Secure database storage for all metadata, users, VaultSpaces, files, audit logs, and system data. Schema is automatically created on first startup using SQLAlchemy ORM.
-- **VaultSpaces** – Workspace system with personal spaces. Each VaultSpace has its own encryption keys and permissions, enabling secure organization and collaboration.
+- **VaultSpaces** – Workspace system with personal spaces. Each VaultSpace has its own encryption keys, enabling secure organization and collaboration.
 - **Interactive CLI** (`leyzenctl`) – Go-based command-line interface with an interactive TUI dashboard, configuration wizard, and full lifecycle management. Regenerates Docker Compose and HAProxy artifacts on every command to ensure configuration always reflects the current vault setup. See the [`leyzenctl`](leyzenctl) guide for details.
 - **Orchestrator dashboard** – Flask web application that authenticates administrators, manages container rotation cycles, and streams real-time telemetry via server-sent events.
 - **HAProxy front end** – Auto-generated reverse proxy that applies strict security headers and health checks for the vault backend.
@@ -66,6 +66,7 @@ Configuration defaults favor least privilege while exposing overrides for advanc
 - **[Quickstart](Quickstart)** – Get your environment up and running with step-by-step setup instructions.
 - **[Architecture](Architecture)** – Understand service boundaries, rotation flow, and orchestration lifecycle.
 - **[Vault](Vault)** – Learn about the encrypted vault service, E2EE architecture, and secure file storage.
+- **[API Access & Automation](API-Access)** – Complete guide to API access, API keys, and automation workflows (n8n, scripts, integrations).
 - **[Security Model](Security-Model)** – Deep dive into defense-in-depth controls, E2EE, and hardening recommendations.
 - **[`leyzenctl`](leyzenctl)** – Complete CLI reference including interactive TUI, wizard, and all commands.
 - **[Telemetry](Telemetry)** – Explore metrics collection, dashboards, and rotation history.
@@ -82,7 +83,7 @@ Configuration defaults favor least privilege while exposing overrides for advanc
 - **PostgreSQL Database** – Complete migration from file-based storage to PostgreSQL for all metadata, users, VaultSpaces, files, audit logs, and system data
 - **Vue.js SPA Frontend** – Complete frontend rewrite with Vue.js 3, Vite, Vue Router, and Pinia for state management
 - **REST API v2** – Comprehensive RESTful API with JWT authentication for all operations
-- **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys and permissions
+- **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys
 - **Enterprise Features** – SSO support, Admin Dashboard, Quota Management, API Key Management, and more
 - **Enhanced Security** – JWT authentication, PBKDF2-based master key derivation, hierarchical key management, and enhanced audit logging
 

@@ -13,7 +13,7 @@ The Vault service implements a zero-knowledge architecture where:
 - **PostgreSQL database** stores all metadata, users, VaultSpaces, files, audit logs, and system data
 - **Vue.js SPA frontend** provides a modern, responsive user interface with client-side routing
 - **REST API v2** provides comprehensive RESTful endpoints with JWT authentication
-- **VaultSpaces** organizes files into workspaces, each with its own encryption keys and permissions
+- **VaultSpaces** organizes files into workspaces, each with its own encryption keys
 
 ## End-to-End Encryption (E2EE)
 
@@ -32,7 +32,7 @@ The server receives and stores only encrypted data:
 
 - **Encrypted Blobs** – Files are stored as encrypted binary data in tmpfs volumes (in-memory) and persistent storage volumes
 - **Metadata** – File metadata (ID, size, upload timestamp, VaultSpace ID) is stored in PostgreSQL database
-- **VaultSpaces** – Workspace metadata and permissions are stored in PostgreSQL
+- **VaultSpaces** – Workspace metadata is stored in PostgreSQL
 - **No Plaintext** – The server never sees decrypted file contents
 - **No Keys** – Encryption keys are never stored on the server
 
@@ -59,8 +59,9 @@ The Vault service containers are rotated periodically:
 
 - **Encrypted Storage** – All files are encrypted at rest using client-side encryption
 - **File Management** – Upload, download, delete, and list files through the Vue.js SPA frontend or REST API v2
+- **API Access & Automation** – Comprehensive REST API v2 with API key authentication for automation workflows, integrations, and non-web clients. See the [API Access & Automation](API-Access) guide for complete API documentation.
 - **Metadata Tracking** – File metadata (name, size, upload date, VaultSpace ID) is maintained in PostgreSQL database
-- **VaultSpaces** – Organize files into workspaces, each with its own encryption keys and permissions
+- **VaultSpaces** – Organize files into workspaces, each with its own encryption keys
 - **Folders & Hierarchy** – Full folder structure support with nested folders and hierarchical organization
 - **Search** – Encrypted search functionality with searchable encryption for secure, privacy-preserving file search
 - **Trash System** – File deletion with trash/recycle bin functionality for recovery
@@ -70,7 +71,7 @@ The Vault service containers are rotated periodically:
 - **Share Links** – Generate shareable URLs with embedded encryption keys via REST API v2
 - **Expiration** – Share links can be configured with expiration times
 - **Download Limits** – Control maximum number of downloads per share link
-- **Permission-Based Sharing** – Enhanced sharing system with permission-based access control
+- **Password-Protected Sharing** – Enhanced sharing system with password protection and access controls
 - **Secure Access** – Only users with the correct key can decrypt shared files
 
 ### Integrity Verification

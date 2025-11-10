@@ -37,7 +37,7 @@ graph TD
 - **PostgreSQL Database** stores all metadata, users, VaultSpaces, files, audit logs, share links, and system data. Schema is automatically created on first startup using SQLAlchemy ORM. Version 2.0.0 requires PostgreSQL 16 for production deployments.
 - **Vue.js SPA Frontend** provides a modern, responsive user interface with client-side routing. The frontend handles client-side encryption/decryption and communicates with the backend via REST API v2.
 - **REST API v2** provides comprehensive RESTful endpoints with JWT authentication for all operations. Full API documentation is available in the main repository's `docs/API_DOCUMENTATION.md`.
-- **VaultSpaces** is a workspace system with personal spaces. Each VaultSpace has its own encryption keys and permissions, enabling secure organization and collaboration.
+- **VaultSpaces** is a workspace system with personal spaces. Each VaultSpace has its own encryption keys, enabling secure organization and collaboration.
 - **Orchestrator** bootstraps Flask with `ProxyFix`, session hardening, and services for logging, rotation, and telemetry, then spawns background threads to manage container lifecycles.
 - **Docker proxy** exposes a token-protected, allowlist-based HTTP facade to the Docker socket so the orchestrator never talks to the daemon directly.
 - **Rotation telemetry** caches metrics, uptime history, and container state snapshots for the dashboard's SSE stream.

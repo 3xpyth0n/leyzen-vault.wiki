@@ -132,7 +132,7 @@ PostgreSQL stores all metadata, users, VaultSpaces, files, audit logs, share lin
 
 ## What are VaultSpaces?
 
-VaultSpaces are workspaces that organize files. Each VaultSpace has its own encryption keys and permissions, enabling secure organization and collaboration. Files are organized within VaultSpaces, and each VaultSpace key is encrypted with the user's master key. VaultSpaces allow you to separate files into different workspaces with independent encryption keys.
+VaultSpaces are workspaces that organize files. Each VaultSpace has its own encryption keys, enabling secure organization and collaboration. Files are organized within VaultSpaces, and each VaultSpace key is encrypted with the user's master key. VaultSpaces allow you to separate files into different workspaces with independent encryption keys.
 
 ## How do I set up PostgreSQL for v2.0.0?
 
