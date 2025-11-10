@@ -1,6 +1,6 @@
 # Vault
 
-The Vault service is the core component of Leyzen Vault, providing secure encrypted file storage with end-to-end encryption (E2EE) and moving-target defense through container rotation.
+The Vault service is the unified component of Leyzen Vault, providing secure encrypted file storage with end-to-end encryption (E2EE) and moving-target defense through container rotation. **Version 2.0.0** introduces PostgreSQL database, Vue.js SPA frontend, REST API v2, and VaultSpaces workspace system.
 
 ## Architecture Overview
 
@@ -10,6 +10,10 @@ The Vault service implements a zero-knowledge architecture where:
 - **The server stores only encrypted data** and never has access to encryption keys or decrypted content
 - **Decryption happens entirely in the browser** when downloading files
 - **Container instances are rotated** periodically to provide moving-target defense
+- **PostgreSQL database** stores all metadata, users, VaultSpaces, files, audit logs, and system data
+- **Vue.js SPA frontend** provides a modern, responsive user interface with client-side routing
+- **REST API v2** provides comprehensive RESTful endpoints with JWT authentication
+- **VaultSpaces** organizes files into workspaces, each with its own encryption keys and permissions
 
 ## End-to-End Encryption (E2EE)
 
@@ -26,8 +30,9 @@ Files are encrypted in the user's browser before upload:
 
 The server receives and stores only encrypted data:
 
-- **Encrypted Blobs** – Files are stored as encrypted binary data on disk
-- **Metadata** – File metadata (ID, size, upload timestamp) is stored separately
+- **Encrypted Blobs** – Files are stored as encrypted binary data in tmpfs volumes (in-memory) and persistent storage volumes
+- **Metadata** – File metadata (ID, size, upload timestamp, VaultSpace ID) is stored in PostgreSQL database
+- **VaultSpaces** – Workspace metadata and permissions are stored in PostgreSQL
 - **No Plaintext** – The server never sees decrypted file contents
 - **No Keys** – Encryption keys are never stored on the server
 
@@ -53,14 +58,19 @@ The Vault service containers are rotated periodically:
 ### Secure File Storage
 
 - **Encrypted Storage** – All files are encrypted at rest using client-side encryption
-- **File Management** – Upload, download, delete, and list files through a web interface
-- **Metadata Tracking** – File metadata (name, size, upload date) is maintained separately from encrypted content
+- **File Management** – Upload, download, delete, and list files through the Vue.js SPA frontend or REST API v2
+- **Metadata Tracking** – File metadata (name, size, upload date, VaultSpace ID) is maintained in PostgreSQL database
+- **VaultSpaces** – Organize files into workspaces, each with its own encryption keys and permissions
+- **Folders & Hierarchy** – Full folder structure support with nested folders and hierarchical organization
+- **Search** – Encrypted search functionality with searchable encryption for secure, privacy-preserving file search
+- **Trash System** – File deletion with trash/recycle bin functionality for recovery
 
 ### Secure Sharing
 
-- **Share Links** – Generate shareable URLs with embedded encryption keys
+- **Share Links** – Generate shareable URLs with embedded encryption keys via REST API v2
 - **Expiration** – Share links can be configured with expiration times
 - **Download Limits** – Control maximum number of downloads per share link
+- **Permission-Based Sharing** – Enhanced sharing system with permission-based access control
 - **Secure Access** – Only users with the correct key can decrypt shared files
 
 ### Integrity Verification
@@ -80,13 +90,16 @@ The Vault service containers are rotated periodically:
 
 The Vault service is configured through environment variables:
 
-- `VAULT_USER` – Administrator username
-- `VAULT_PASS` – Administrator password (hashed)
+- `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` – PostgreSQL connection configuration
 - `VAULT_SECRET_KEY` – Secret key for Flask sessions
 - `VAULT_MAX_FILE_SIZE_MB` – Maximum file size allowed (default: 100MB)
 - `VAULT_MAX_UPLOADS_PER_HOUR` – Maximum uploads per hour per IP (default: 50)
 - `VAULT_WEB_REPLICAS` – Number of vault container replicas
 - `VAULT_ROTATION_INTERVAL` – Container rotation interval in seconds
+- `JWT_SECRET_KEY` – Secret key for JWT token generation
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` – SMTP configuration for email services
+
+**Note**: Version 2.0.0 requires PostgreSQL 16 for production deployments. The database schema is automatically created on first startup. On first startup, visit `/setup` to create your superadmin account.
 
 See the [Quickstart](Quickstart) guide for detailed configuration instructions.
 
@@ -101,10 +114,11 @@ See the [Quickstart](Quickstart) guide for detailed configuration instructions.
 
 ### Data Persistence
 
-- Encrypted files are stored in Docker volumes
+- Encrypted files are stored in tmpfs volumes (in-memory) and persistent storage volumes
 - Volumes persist across container rotations
-- Backup strategies should include volume backups
-- File metadata is stored in SQLite databases
+- Backup strategies should include volume backups and PostgreSQL database backups
+- File metadata, users, VaultSpaces, and audit logs are stored in PostgreSQL database
+- PostgreSQL schema is automatically created on first startup using SQLAlchemy ORM
 
 ### Performance
 
@@ -120,8 +134,11 @@ The Vault service implements multiple layers of security:
 1. **End-to-End Encryption** – Files encrypted client-side before upload
 2. **Zero-Knowledge Architecture** – Server never sees encryption keys or plaintext
 3. **Moving Target Defense** – Container rotation minimizes attack surface
-4. **Defense-in-Depth** – Multiple security controls (CAPTCHA, rate limiting, audit logging)
+4. **Defense-in-Depth** – Multiple security controls (JWT authentication, rate limiting, audit logging)
 5. **Secure Sharing** – Share links with expiration and download limits
+6. **VaultSpace Key Management** – Hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys
+7. **Master Key Derivation** – PBKDF2-based master key derivation with per-user salts for enhanced security
+8. **PostgreSQL Security** – Database access controls and parameterized queries prevent SQL injection
 
 For detailed security information, see the [Security Model](Security-Model) documentation.
 

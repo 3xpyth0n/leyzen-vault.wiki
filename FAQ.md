@@ -91,13 +91,15 @@ Use the `--env-file` flag:
 
 This applies to all commands and ensures the selected environment file is used for both configuration and Docker Compose generation.
 
-## How does end-to-end encryption work?
+## How does end-to-end encryption work in v2.0.0?
 
-Files are encrypted in your browser using Web Crypto API (AES-GCM) before upload. The encryption key is generated client-side and never transmitted to the server. The server stores only encrypted data and never has access to encryption keys or decrypted content. When downloading, files are decrypted entirely in your browser. See the [Vault](Vault) and [Security Model](Security-Model) documentation for details.
+Files are encrypted in your browser using Web Crypto API (AES-GCM) before upload. The encryption key is generated client-side and never transmitted to the server. The server stores only encrypted data and never has access to encryption keys or decrypted content. When downloading, files are decrypted entirely in your browser. Version 2.0.0 introduces hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys derived using PBKDF2. See the [Vault](Vault) and [Security Model](Security-Model) documentation for details.
 
 ## What happens if I lose my encryption key?
 
 If you lose the encryption key for a file, you cannot decrypt it. The server never stores encryption keys, so there is no way to recover them. Always keep backup copies of your encryption keys or use share links that include the key in the URL fragment.
+
+In v2.0.0, if you lose your master key (derived from your password), you will lose access to all VaultSpaces owned by that user. VaultSpace keys are encrypted with user master keys, so losing the master key means losing access to all files in those VaultSpaces.
 
 ## Can the server operator read my files?
 
@@ -123,6 +125,32 @@ The default maximum file size is 100MB, configurable via `VAULT_MAX_FILE_SIZE_MB
 ## How does rate limiting work?
 
 Uploads are rate-limited per IP address to prevent abuse. The default limit is 50 uploads per hour per IP, configurable via `VAULT_MAX_UPLOADS_PER_HOUR`. If you exceed the limit, you'll need to wait before uploading more files.
+
+## What is PostgreSQL used for in v2.0.0?
+
+PostgreSQL stores all metadata, users, VaultSpaces, files, audit logs, share links, and system data. Version 2.0.0 requires PostgreSQL 16 for production deployments. The database schema is automatically created on first startup using SQLAlchemy ORM. All file metadata is stored in PostgreSQL, while encrypted file data is stored in tmpfs volumes and persistent storage volumes.
+
+## What are VaultSpaces?
+
+VaultSpaces are workspaces that organize files. Each VaultSpace has its own encryption keys and permissions, enabling secure organization and collaboration. Files are organized within VaultSpaces, and each VaultSpace key is encrypted with the user's master key. VaultSpaces allow you to separate files into different workspaces with independent encryption keys.
+
+## How do I set up PostgreSQL for v2.0.0?
+
+PostgreSQL 16 is required for production deployments. Configure PostgreSQL connection settings in your `.env` file:
+
+```bash
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=leyzen_vault
+POSTGRES_USER=leyzen
+POSTGRES_PASSWORD=your-secure-postgres-password
+```
+
+The database schema is automatically created on first startup. Ensure PostgreSQL is running and accessible before starting the application.
+
+## How do I create my first user account in v2.0.0?
+
+On first startup, visit `http://localhost:8080/setup` to create your superadmin account. The system will check if any users exist in the PostgreSQL database. If none are found, the setup endpoint will be available. After creating the first user, the setup endpoint is automatically disabled for security.
 
 Capture logs from `/orchestrator/logs` (or use the TUI logs view) and consult the [Developer Guide](Developer-Guide) before filing an issue. For security-related questions, see the [Security Model](Security-Model) documentation.
 

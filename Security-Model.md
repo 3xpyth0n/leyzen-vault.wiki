@@ -40,8 +40,11 @@ Leyzen Vault implements true end-to-end encryption to protect file contents at r
 ### Encryption Key Rotation
 
 - **Per-file keys** – Each file is encrypted with its own unique encryption key
+- **VaultSpace keys** – Each VaultSpace has its own encryption key, which is encrypted with the user's master key
+- **Master key derivation** – User master keys are derived using PBKDF2 with per-user salts for enhanced security
 - **Key rotation** – New uploads use fresh encryption keys, ensuring forward secrecy
 - **Share link security** – Share links embed encryption keys in URL fragments, making them accessible only to users with the full URL
+- **Hierarchical key management** – VaultSpace keys and file keys are all encrypted with user master keys, creating a secure key hierarchy
 
 ### Security Benefits
 
@@ -84,9 +87,19 @@ curl -I http://localhost:8080/orchestrator | grep -E 'Content-Security-Policy|Re
 
 ### Credential Management
 
-- Administrator credentials come from `.env` file (`VAULT_USER`, `VAULT_PASS`)
-- Passwords are hashed using Werkzeug's security functions and stored only in memory
+- User accounts are stored in PostgreSQL database with PBKDF2-hashed passwords
+- Passwords are hashed using PBKDF2 with per-user salts for enhanced security
+- Master keys are derived from user passwords using PBKDF2
 - Plaintext passwords are never persisted or logged
+- On first startup, visit `/setup` to create your superadmin account
+
+### JWT Authentication
+
+- **JWT tokens** – API endpoints use JWT-based authentication with token refresh and blacklist support
+- **Token security** – JWT tokens are signed with a secret key and include expiration times
+- **Token refresh** – Refresh tokens allow secure token renewal without re-authentication
+- **Token blacklist** – Revoked tokens are blacklisted to prevent reuse
+- **Session-based auth** – Web interface uses session-based authentication alongside JWT for API access
 
 ### CSRF Protection
 
@@ -99,6 +112,7 @@ curl -I http://localhost:8080/orchestrator | grep -E 'Content-Security-Policy|Re
 - Captcha challenges are generated server-side with PNG (Pillow) or hardened SVG fallback rendering
 - Captcha solutions are cached server-side and invalidated after verification
 - Repeated failures trigger IP-scoped rate limiting with a five-minute backoff window
+- Email verification is required for new user accounts
 
 ### Rate Limiting
 
@@ -171,13 +185,40 @@ We will keep you informed of our progress and coordinate disclosure once a fix o
 
 The `main` branch and the most recent tagged release receive security patches. Older tags and forks may remain available for reference but do not receive fixes. When in doubt, upgrade to the latest release before requesting support.
 
+## VaultSpace Key Management
+
+### Hierarchical Key Structure
+
+- **User Master Keys** – Derived from user passwords using PBKDF2 with per-user salts
+- **VaultSpace Keys** – Each VaultSpace has its own encryption key, encrypted with the user's master key
+- **File Keys** – Each file has its own encryption key, encrypted with the VaultSpace key
+- **Key Encryption** – All keys are encrypted before storage, ensuring the server never sees plaintext keys
+- **Key Derivation** – Master keys are derived using PBKDF2 with configurable iteration counts for enhanced security
+
+### Key Storage
+
+- VaultSpace keys and file keys are stored in PostgreSQL database, encrypted with user master keys
+- Master keys are never stored on the server; they are derived client-side or server-side during authentication
+- Key metadata (key IDs, encryption algorithms) is stored separately from encrypted keys
+
+## PostgreSQL Security
+
+### Database Security
+
+- **Connection Security** – PostgreSQL connections use authentication and can be configured with SSL/TLS
+- **Parameterized Queries** – All database queries use parameterized queries to prevent SQL injection
+- **ORM Usage** – SQLAlchemy ORM provides additional protection against SQL injection attacks
+- **Access Controls** – Database user permissions are restricted to necessary operations
+- **Schema Management** – Database schema is automatically created using SQLAlchemy ORM, ensuring consistent structure
+
 ## Configuration Security
 
 ### Environment Variables
 
-- Required secrets (`VAULT_SECRET_KEY`, `VAULT_PASS`, `DOCKER_PROXY_TOKEN`) are validated at startup
+- Required secrets (`VAULT_SECRET_KEY`, `JWT_SECRET_KEY`, `POSTGRES_PASSWORD`, `DOCKER_PROXY_TOKEN`) are validated at startup
 - Missing or malformed values prevent the orchestrator from launching
 - Sensitive values in the CLI config viewer can be hidden/shown with the password visibility toggle
+- PostgreSQL connection credentials are required for v2.0.0 deployments
 
 ### Log File Management
 
@@ -188,11 +229,15 @@ The `main` branch and the most recent tagged release receive security patches. O
 ## Operational Considerations
 
 - **Session cookies** default to `Secure`, but HTTP-only deployments must explicitly set `VAULT_SESSION_COOKIE_SECURE=false`. Ensure proxies terminate HTTPS before disabling this protection
+- **JWT tokens** must be securely stored client-side and refreshed before expiration
+- **PostgreSQL** requires PostgreSQL 16 for production deployments. Ensure proper backup strategies for both encrypted file volumes and PostgreSQL database
+- **VaultSpace keys** are encrypted with user master keys, so losing a master key means losing access to all VaultSpaces owned by that user
 - **Captcha and rate limiting** rely on in-memory stores and reset on process restart—consider Redis for horizontal scaling if running multiple orchestrator instances
 - **Docker proxy interactions** trust upstream TLS termination—add mutual TLS or network-level ACLs when running outside a single Docker network
 - **Logging** routes operational logs through structured file logging, with all entries sanitized to remove control characters before writing to disk, mitigating log-forging attacks
 - **Cached state** in the Docker proxy is bounded by short TTLs to avoid leaking stale information while minimizing proxy traffic
 - **File encryption** ensures that even if storage is compromised, file contents remain protected through client-side encryption
+- **Database backups** should be performed regularly for PostgreSQL, including encrypted file volume backups
 
 For additional security guidance, review the [Vault](Vault) documentation for E2EE details and [CI/CD](CI-CD) for deployment practices.
 

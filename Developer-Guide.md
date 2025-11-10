@@ -8,10 +8,15 @@ This guide explains how to navigate the repository, follow coding standards, and
 
 - `src/compose/` – Python utilities that generate `docker-compose.yml` and `haproxy/haproxy.cfg` for the vault service
 - `src/orchestrator/` – Flask application code (blueprints, services, templates, static assets)
-- `src/vault/` – Vault service application code (blueprints, services, models, templates, static assets for encrypted file storage)
+- `src/vault/` – Vault service application code (blueprints, services, database models, REST API v2 endpoints)
+  - `src/vault/database/` – PostgreSQL database schema and models (SQLAlchemy ORM)
+  - `src/vault/blueprints/` – REST API v2 endpoints and web routes
+  - `src/vault/services/` – Business logic services (30+ services in v2.0.0)
+  - `src/vault/static/` – Vue.js SPA frontend source code
 - `infra/docker-proxy/` – Hardened reverse proxy for Docker Engine interactions
 - `tools/cli/` – Go source for `leyzenctl` commands and interactive TUI
 - `src/common/` – Shared helpers for environment parsing and utilities used across services
+- `docs/` – Developer documentation including API documentation, architecture details, and security policies
 
 ## Contribution Workflow
 
@@ -107,12 +112,14 @@ For code in `src/orchestrator/`, `src/vault/`, `infra/docker-proxy/`, and `src/c
 
 For code in `src/vault/`:
 
-- Blueprints handle HTTP routes for file operations (`files.py`), authentication (`auth.py`), and security (`security.py`)
-- Services encapsulate business logic: `FileStorage`, `AuditService`, `ShareService`, `RateLimiter`
-- Models define database schemas for files, shares, and audit logs
-- Static assets include JavaScript for client-side encryption (`vault.js`), upload/download handling, and UI components
-- Templates provide HTML interfaces for file management and sharing
-- Client-side encryption uses Web Crypto API (AES-GCM) - see `static/vault.js` for implementation
+- **Database Models** (`src/vault/database/schema.py`) – PostgreSQL models using SQLAlchemy ORM for users, VaultSpaces, files, audit logs, share links, and system data
+- **Blueprints** (`src/vault/blueprints/`) – REST API v2 endpoints and web routes for file operations, authentication, VaultSpaces, sharing, and more
+- **Services** (`src/vault/services/`) – Business logic services (30+ services in v2.0.0): `FileStorage`, `AuditService`, `ShareLinkService`, `VaultSpaceService`, `EncryptionService`, `RateLimiter`, and more
+- **Vue.js SPA Frontend** (`src/vault/static/`) – Vue.js 3 SPA with Vite, Vue Router, and Pinia for state management
+- **Client-side Encryption** – Uses Web Crypto API (AES-GCM) for client-side encryption/decryption
+- **REST API v2** – Comprehensive RESTful API with JWT authentication for all operations
+- **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys and permissions
+- **Key Management** – Hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys
 - Never store encryption keys on the server; all encryption/decryption happens client-side
 
 ### Flask Blueprints & Templates
@@ -123,11 +130,15 @@ For code in `src/vault/`:
 - Templates are hand-authored HTML—respect semantic layout and accessibility cues (ARIA attributes, alt text, button labels)
 - Keep inline scripts out of templates; place JS in `static/js` modules
 
-### Front-End Assets
+### Front-End Assets (Vue.js SPA)
 
-- **JavaScript**: Modules live under `static/js/` using modern ES modules. Use `const`/`let`, async/await, and `fetch`. Shared utilities belong in `static/js/core/` or `static/js/charts/`
-- **Styling**: Tailwind utilities are compiled from `styles/tailwind.css` via `npm run build:css`. Edit source files there, not the generated `static/tailwind.css`
-- **Assets**: Reference files under `/orchestrator/static/...` in templates and ensure cache-busting via `asset_version`
+- **Vue.js 3 SPA**: The frontend is a Vue.js 3 Single Page Application with Vite, Vue Router, and Pinia for state management
+- **Source Location**: Vue.js source code is in `src/vault/static/` (not `src/orchestrator/static/`)
+- **Client-side Encryption**: Encryption/decryption happens in the browser using Web Crypto API (AES-GCM)
+- **API Communication**: Frontend communicates with backend via REST API v2 using JWT authentication
+- **Styling**: Modern UI/UX with responsive design, animations, and virtual scrolling for large file lists
+- **Build Process**: Frontend assets are built using Vite during Docker image build
+- **Service Worker**: Service worker for offline support and performance optimization
 
 ### Go CLI Development
 
@@ -148,9 +159,11 @@ For code in `tools/cli/`:
 ## Testing & Verification
 
 - For Python syntax safety: `python -m compileall src/orchestrator src/vault infra/docker-proxy src/compose`
-- When touching front-end assets: run `npm install` (once) then `npm run build:css` inside `src/orchestrator/` or `src/vault/`
+- For PostgreSQL schema: Database schema is automatically created on first startup using SQLAlchemy ORM. Models are defined in `src/vault/database/schema.py`
+- When touching front-end assets: Frontend is built using Vite during Docker image build. For local development, see Vue.js documentation
 - For Docker Compose or shell scripts: validate with `docker compose config` and `shellcheck` where available
-- Manual smoke tests: start the stack with `./leyzenctl start` and visit the orchestrator dashboard to confirm rotation metrics stream, and the vault service to verify file encryption/decryption
+- Manual smoke tests: start the stack with `./leyzenctl start`, visit `/setup` to create superadmin account, then visit the orchestrator dashboard to confirm rotation metrics stream, and the vault service to verify file encryption/decryption and VaultSpaces
+- API testing: Use REST API v2 endpoints with JWT authentication. See `docs/API_DOCUMENTATION.md` for complete API documentation
 
 ## Reporting Issues
 
@@ -168,6 +181,9 @@ Security issues should be reported privately following the [Security Policy](htt
 - [FAQ](FAQ) – Common troubleshooting steps
 - [CI/CD](CI-CD) – Automated validation and release workflows
 - [Architecture](Architecture) – Runtime internals and rotation flow
+- [API Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/API_DOCUMENTATION.md) – Complete REST API v2 documentation
+- [Architecture Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/ARCHITECTURE.md) – Detailed technical architecture documentation
+- [Authentication Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/AUTHENTICATION.md) – Authentication architecture and implementation details
 
 ---
 
