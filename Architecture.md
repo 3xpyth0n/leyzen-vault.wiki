@@ -4,7 +4,7 @@
 
 Leyzen Vault orchestrates a moving-target defense pipeline that rebuilds Docker artifacts, rotates vault container instances, and front-ends everything with HAProxy. The workflow is deterministic yet intentionally ephemeral—containers are routinely recycled and health-checked to frustrate static reconnaissance. Files are encrypted client-side before upload, ensuring the server never sees plaintext data.
 
-**Version 2.0.0** introduces a unified architecture with PostgreSQL database, Vue.js SPA frontend, REST API v2, and VaultSpaces workspace system. The platform is now a single, autonomous service that performs dynamic container rotation, stores no plaintext data, and enforces a zero-trust approach across all operations.
+**Version 2.0.0** introduces a unified architecture with PostgreSQL database, Vue.js SPA frontend, REST API v2, VaultSpaces workspace system, and Single Sign-On (SSO) authentication. The platform is now a single, autonomous service that performs dynamic container rotation, stores no plaintext data, and enforces a zero-trust approach across all operations.
 
 ## System Diagram
 
@@ -38,6 +38,7 @@ graph TD
 - **Vue.js SPA Frontend** provides a modern, responsive user interface with client-side routing. The frontend handles client-side encryption/decryption and communicates with the backend via REST API v2.
 - **REST API v2** provides comprehensive RESTful endpoints with JWT authentication for all operations. Full API documentation is available in the main repository's `docs/API_DOCUMENTATION.md`.
 - **VaultSpaces** is a workspace system with personal spaces. Each VaultSpace has its own encryption keys, enabling secure organization and collaboration.
+- **Single Sign-On (SSO)** provides authentication through multiple provider types (Google, Microsoft Entra, Slack, Discord, GitLab, OIDC Generic, SAML Generic, Email Magic Link). SSO enables seamless integration with enterprise identity providers and passwordless authentication via email magic links.
 - **Orchestrator** bootstraps Flask with `ProxyFix`, session hardening, and services for logging, rotation, and telemetry, then spawns background threads to manage container lifecycles.
 - **Docker proxy** exposes a token-protected, allowlist-based HTTP facade to the Docker socket so the orchestrator never talks to the daemon directly.
 - **Rotation telemetry** caches metrics, uptime history, and container state snapshots for the dashboard's SSE stream.
@@ -65,7 +66,7 @@ graph TD
 ./leyzenctl start
 ```
 
-Dive into the [Security Model](Security-Model) for control-plane protections and E2EE details, [Vault](Vault) for the vault service architecture, and [Telemetry](Telemetry) for monitoring internals.
+Dive into the [Security Model](Security-Model) for control-plane protections and E2EE details, [SSO](SSO) for SSO authentication and provider management, [Vault](Vault) for the vault service architecture, and [Telemetry](Telemetry) for monitoring internals.
 
 ---
 

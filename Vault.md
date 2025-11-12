@@ -61,7 +61,7 @@ The Vault service containers are rotated periodically:
 - **File Management** – Upload, download, delete, and list files through the Vue.js SPA frontend or REST API v2
 - **API Access & Automation** – Comprehensive REST API v2 with API key authentication for automation workflows, integrations, and non-web clients. See the [API Access & Automation](API-Access) guide for complete API documentation.
 - **Metadata Tracking** – File metadata (name, size, upload date, VaultSpace ID) is maintained in PostgreSQL database
-- **VaultSpaces** – Organize files into workspaces, each with its own encryption keys
+- **VaultSpaces** – Organize files into workspaces, each with its own encryption keys. VaultSpace names are unique per owner (users can create VaultSpaces with the same name as other users' VaultSpaces, but cannot create duplicate names within their own VaultSpaces)
 - **Folders & Hierarchy** – Full folder structure support with nested folders and hierarchical organization
 - **Search** – Encrypted search functionality with searchable encryption for secure, privacy-preserving file search
 - **Trash System** – File deletion with trash/recycle bin functionality for recovery
@@ -85,7 +85,8 @@ The Vault service containers are rotated periodically:
 - **Rate Limiting** – Limit uploads per hour per IP address
 - **File Size Limits** – Configurable maximum file size
 - **Audit Logging** – All file operations are logged for security auditing
-- **CAPTCHA Protection** – Authentication protected with CAPTCHA challenges
+- **CAPTCHA Protection** – Authentication protected with CAPTCHA challenges (can be disabled when SSO is enabled)
+- **Password Change with Key Re-encryption** – Password change automatically re-encrypts all VaultSpace keys with the new master key before updating the password. This ensures that all encrypted files remain accessible after password change. Password verification ensures the current password can decrypt at least one VaultSpace key before proceeding with password change
 
 ## Configuration
 
@@ -128,6 +129,30 @@ See the [Quickstart](Quickstart) guide for detailed configuration instructions.
 - Rate limiting prevents abuse and ensures fair usage
 - Container rotation has minimal impact on performance
 
+## Account Management
+
+### Password Change with Automatic Key Re-encryption
+
+Leyzen Vault supports password change with automatic key re-encryption to ensure all encrypted files remain accessible after password change:
+
+- **Automatic VaultSpace Key Re-encryption**: When a user changes their password, all VaultSpace keys are automatically re-encrypted with the new master key before updating the password. This ensures that all encrypted files remain accessible after password change.
+- **Password Verification**: The system verifies that the current password can decrypt at least one VaultSpace key before proceeding with password change. This prevents password change with an incorrect password and ensures data integrity.
+- **Zero Downtime**: Password change and key re-encryption happen seamlessly without interrupting file access or service availability.
+- **Data Integrity**: The re-encryption process ensures that all VaultSpace keys are properly encrypted with the new master key, maintaining the hierarchical key structure.
+
+**Note**: This feature is available in the unreleased version and will be included in future releases.
+
+### Admin Panel Migration
+
+Administrative functionalities have been migrated to the dedicated Admin Panel:
+
+- **User Management**: All user management functionalities have been moved from the `/account` page to the Admin Panel's "Users" tab. Administrators can view, edit, and manage users from the centralized admin interface.
+- **User Invitations**: User invitation management has been migrated to the Admin Panel's "Users" tab. Administrators can create, view, resend, and cancel user invitations directly from the centralized admin interface.
+- **Domain Rules**: Domain rules management has been migrated to the Admin Panel's "Authentication" tab. Domain rules for SSO authentication are now managed alongside SSO provider configuration for better organization and workflow.
+- **Centralized Admin Interface**: The "Administration" section has been removed from the `/account` page, centralizing all administrative actions in the dedicated Admin Panel. All admin functionalities are now accessible through the Admin Panel's dedicated tabs.
+
+**Note**: This feature is available in the unreleased version and will be included in future releases.
+
 ## Security Model
 
 The Vault service implements multiple layers of security:
@@ -139,7 +164,8 @@ The Vault service implements multiple layers of security:
 5. **Secure Sharing** – Share links with expiration and download limits
 6. **VaultSpace Key Management** – Hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys
 7. **Master Key Derivation** – PBKDF2-based master key derivation with per-user salts for enhanced security
-8. **PostgreSQL Security** – Database access controls and parameterized queries prevent SQL injection
+8. **Password Change Security** – Password change with automatic key re-encryption ensures data integrity and accessibility
+9. **PostgreSQL Security** – Database access controls and parameterized queries prevent SQL injection
 
 For detailed security information, see the [Security Model](Security-Model) documentation.
 

@@ -92,6 +92,44 @@ curl -I http://localhost:8080/orchestrator | grep -E 'Content-Security-Policy|Re
 - Master keys are derived from user passwords using PBKDF2
 - Plaintext passwords are never persisted or logged
 - On first startup, visit `/setup` to create your superadmin account
+- Password change with automatic key re-encryption ensures all VaultSpace keys are re-encrypted with the new master key before updating the password
+- Password verification ensures the current password can decrypt at least one VaultSpace key before proceeding with password change
+
+### Single Sign-On (SSO)
+
+Leyzen Vault supports Single Sign-On (SSO) authentication through multiple provider types:
+
+- **OAuth2 Providers** – Google, Slack, Discord, GitLab, Generic OAuth2
+- **OpenID Connect (OIDC)** – Microsoft Entra, Generic OIDC
+- **SAML 2.0** – Generic SAML providers
+- **Email Magic Link** – Passwordless authentication via email magic links
+
+#### SSO Security
+
+- **Callback URL Validation** – Callback URLs are validated against `VAULT_URL` to prevent Host header injection attacks
+- **Host Header Validation** – Host header is validated against `VAULT_URL` to prevent Host header injection
+- **Token Security** – Authorization codes and access tokens are handled securely and never exposed to clients
+- **CSRF Protection** – SSO callback endpoints are protected against CSRF attacks
+- **Provider Validation** – Provider names must be unique, and only one active provider of the same preset type is allowed
+- **Domain Rules** – Domain rules map email domains to SSO providers, enabling domain-based authentication
+
+#### Email Magic Link Security
+
+- **Token Security** – Magic link tokens are cryptographically secure and time-limited
+- **Single Use** – Magic link tokens are single-use and invalidated after successful authentication
+- **Email Verification** – Email Magic Link requires email verification (users must have a valid email address)
+- **SMTP Security** – SMTP connections should use TLS/SSL for secure email delivery
+- **Link Expiry** – Short expiry times (10 minutes) reduce the risk of unauthorized access
+- **SMTP Configuration Testing** – Built-in SMTP configuration testing for Email Magic Link providers with detailed error feedback
+
+#### Password Authentication Toggle
+
+- **System-wide Toggle** – Administrators can disable password authentication and CAPTCHA, requiring users to authenticate via SSO providers only
+- **At Least One Active Provider** – If password authentication is disabled, at least one active SSO provider (including Email Magic Link) must be active
+- **Existing Users** – Existing users can still authenticate via SSO providers that map to their email address
+- **New Users** – New users must use SSO authentication (password registration is disabled)
+
+For detailed SSO configuration and usage, see the [SSO](SSO) documentation.
 
 ### JWT Authentication
 
@@ -106,6 +144,7 @@ curl -I http://localhost:8080/orchestrator | grep -E 'Content-Security-Policy|Re
 - Login forms issue single-use CSRF tokens with configurable time-to-live (TTL)
 - Tokens are required for captcha refreshes and login POST requests
 - Tokens are retired immediately after successful use
+- SSO callback endpoints are protected against CSRF attacks
 
 ### Human Verification (Captcha)
 
@@ -113,10 +152,11 @@ curl -I http://localhost:8080/orchestrator | grep -E 'Content-Security-Policy|Re
 - Captcha solutions are cached server-side and invalidated after verification
 - Repeated failures trigger IP-scoped rate limiting with a five-minute backoff window
 - Email verification is required for new user accounts
+- Captcha can be disabled when SSO is enabled (password authentication toggle)
 
 ### Rate Limiting
 
-Failed login attempts are tracked per client IP address. After exceeding the threshold, subsequent attempts are blocked for five minutes to prevent automated credential guessing.
+Failed login attempts are tracked per client IP address. After exceeding the threshold, subsequent attempts are blocked for five minutes to prevent automated credential guessing. Magic link requests are rate-limited to prevent abuse.
 
 ## Docker Control Plane Guardrails
 
@@ -201,6 +241,15 @@ The `main` branch and the most recent tagged release receive security patches. O
 - Master keys are never stored on the server; they are derived client-side or server-side during authentication
 - Key metadata (key IDs, encryption algorithms) is stored separately from encrypted keys
 
+### Password Change with Key Re-encryption
+
+- **Automatic Re-encryption** – When a user changes their password, all VaultSpace keys are automatically re-encrypted with the new master key before updating the password
+- **Password Verification** – The system verifies that the current password can decrypt at least one VaultSpace key before proceeding with password change
+- **Data Integrity** – The re-encryption process ensures that all VaultSpace keys are properly encrypted with the new master key, maintaining the hierarchical key structure
+- **Zero Downtime** – Password change and key re-encryption happen seamlessly without interrupting file access or service availability
+
+**Note**: This feature is available in the unreleased version and will be included in future releases.
+
 ## PostgreSQL Security
 
 ### Database Security
@@ -232,6 +281,10 @@ The `main` branch and the most recent tagged release receive security patches. O
 - **JWT tokens** must be securely stored client-side and refreshed before expiration
 - **PostgreSQL** requires PostgreSQL 16 for production deployments. Ensure proper backup strategies for both encrypted file volumes and PostgreSQL database
 - **VaultSpace keys** are encrypted with user master keys, so losing a master key means losing access to all VaultSpaces owned by that user
+- **Password change** with automatic key re-encryption ensures all VaultSpace keys are re-encrypted with the new master key before updating the password
+- **SSO providers** must be configured with valid callback URLs matching `VAULT_URL`. Host header validation prevents Host header injection attacks
+- **Email Magic Link** requires SMTP configuration with TLS/SSL for secure email delivery. Magic link tokens are single-use and time-limited
+- **Domain rules** map email domains to SSO providers, enabling domain-based authentication. Domain patterns should be validated to prevent injection attacks
 - **Captcha and rate limiting** rely on in-memory stores and reset on process restart—consider Redis for horizontal scaling if running multiple orchestrator instances
 - **Docker proxy interactions** trust upstream TLS termination—add mutual TLS or network-level ACLs when running outside a single Docker network
 - **Logging** routes operational logs through structured file logging, with all entries sanitized to remove control characters before writing to disk, mitigating log-forging attacks

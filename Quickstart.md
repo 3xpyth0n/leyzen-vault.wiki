@@ -43,7 +43,7 @@ The wizard guides you through all configuration fields one at a time with:
 
 ### Option 2: Manual Configuration
 
-Edit `.env` directly. At minimum, set PostgreSQL connection settings, `VAULT_SECRET_KEY`, `JWT_SECRET_KEY`, and `DOCKER_PROXY_TOKEN`. Vault configuration and rotation intervals can be tuned:
+Edit `.env` directly. At minimum, set PostgreSQL connection settings, `SECRET_KEY`, `POSTGRES_PASSWORD`, `ORCH_USER`, and `ORCH_PASS`. Vault configuration and rotation intervals can be tuned:
 
 ```bash
 # Example minimal overrides inside .env
@@ -55,17 +55,26 @@ POSTGRES_USER=leyzen
 POSTGRES_PASSWORD=your-secure-postgres-password
 
 # Security Keys
-VAULT_SECRET_KEY=your-secret-key-generate-with-openssl-rand-hex-32
-JWT_SECRET_KEY=your-jwt-secret-key-generate-with-openssl-rand-hex-32
-DOCKER_PROXY_TOKEN=your-docker-proxy-token-generate-with-openssl-rand-base64-32
+SECRET_KEY=your-secret-key-generate-with-openssl-rand-hex-32
+ORCH_USER=your-orchestrator-username
+ORCH_PASS=your-orchestrator-password
 
 # Vault Configuration
-VAULT_WEB_REPLICAS=3
-VAULT_ROTATION_INTERVAL=120
+WEB_REPLICAS=3
+ROTATION_INTERVAL=120
 VAULT_MAX_FILE_SIZE_MB=100
 VAULT_MAX_UPLOADS_PER_HOUR=50
 PROXY_TRUST_COUNT=1
+
+# SSO Configuration (Optional - for Email Magic Link and SSO callbacks)
+VAULT_URL=https://vault.example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=noreply@example.com
+SMTP_PASSWORD=your-smtp-password
 ```
+
+**Note**: SSO configuration (including Email Magic Link) is optional and can be configured later through the Admin Panel. For SSO to work, `VAULT_URL` must be set to your vault's public URL. See the [SSO](SSO) documentation for detailed SSO configuration instructions.
 
 ## First Run
 

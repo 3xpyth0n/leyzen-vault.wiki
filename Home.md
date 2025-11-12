@@ -68,6 +68,7 @@ Configuration defaults favor least privilege while exposing overrides for advanc
 - **[Vault](Vault)** – Learn about the encrypted vault service, E2EE architecture, and secure file storage.
 - **[API Access & Automation](API-Access)** – Complete guide to API access, API keys, and automation workflows (n8n, scripts, integrations).
 - **[Security Model](Security-Model)** – Deep dive into defense-in-depth controls, E2EE, and hardening recommendations.
+- **[SSO](SSO)** – Complete guide to Single Sign-On (SSO) authentication, provider management, Email Magic Link, and domain rules.
 - **[`leyzenctl`](leyzenctl)** – Complete CLI reference including interactive TUI, wizard, and all commands.
 - **[Telemetry](Telemetry)** – Explore metrics collection, dashboards, and rotation history.
 - **[Developer Guide](Developer-Guide)** – Repository layout, coding standards, and contribution workflow.
@@ -84,14 +85,53 @@ Configuration defaults favor least privilege while exposing overrides for advanc
 - **Vue.js SPA Frontend** – Complete frontend rewrite with Vue.js 3, Vite, Vue Router, and Pinia for state management
 - **REST API v2** – Comprehensive RESTful API with JWT authentication for all operations
 - **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys
-- **Enterprise Features** – SSO support, Admin Dashboard, Quota Management, API Key Management, and more
+- **Enterprise Features** – SSO support with multiple provider types (Google, Microsoft Entra, Slack, Discord, GitLab, OIDC Generic, SAML Generic, Email Magic Link), Admin Dashboard with enhanced statistics and quota management, API Key Management, and more
 - **Enhanced Security** – JWT authentication, PBKDF2-based master key derivation, hierarchical key management, and enhanced audit logging
+- **Admin Dashboard** – Comprehensive admin dashboard with user management, system settings, analytics, quota alerts, and recent activity tracking
 
 ### Unified Architecture
 
 Leyzen Vault v2.0.0 is now a single, autonomous service—a next-generation encrypted file vault built on Moving Target Defense and client-side encryption. It performs dynamic container rotation, stores no plaintext data, and enforces a zero-trust approach across all operations.
 
 For detailed release notes, see the [CHANGELOG](https://github.com/3xpyth0n/leyzen-vault/blob/main/CHANGELOG.md) in the main repository.
+
+## Unreleased Features
+
+The following features are currently in development and will be available in future releases. These features are documented in the [CHANGELOG](https://github.com/3xpyth0n/leyzen-vault/blob/main/CHANGELOG.md) under the `[Unreleased]` section:
+
+### Password Change with Automatic Key Re-encryption
+
+- **Automatic VaultSpace Key Re-encryption**: Password change automatically re-encrypts all VaultSpace keys with the new master key before updating the password. This ensures that all encrypted files remain accessible after password change.
+- **Password Verification**: Added verification step to ensure the current password can decrypt at least one VaultSpace key before proceeding with password change. Prevents password change with incorrect password.
+
+### Admin Dashboard Enhancements
+
+- **Enhanced Dashboard Statistics**: Improved admin dashboard with enriched statistics including user role breakdown, storage usage progress bars, and average metrics per user. Added visual indicators for disk storage usage with percentage display and color-coded warnings.
+- **Recent Activity Overview**: New "Recent Activity" section displaying the 3 most recent audit log entries with success/failure indicators, timestamps, and quick access to full audit logs.
+- **Top Users by Storage**: New "Top Users by Storage" card showing the 3 users with highest storage consumption, including visual progress bars and quick navigation to user management.
+- **Quota Alerts**: New "Quota Alerts" section displaying users approaching their storage limits (≥80% usage) with visual warnings and percentage indicators for proactive quota management.
+- **Quick Stats Cards**: Added clickable quick stats cards for API Keys and SSO Providers with summary information and direct navigation to respective management sections.
+- **Dashboard Refresh**: Added manual refresh button and last update timestamp indicator for real-time statistics monitoring.
+- **Improved UX**: Enhanced user experience with clickable cards, better visual hierarchy, and responsive grid layout for better information density.
+
+### Admin Panel Migration
+
+- **User Management Migration**: Migrated all user management functionalities from `/account` page to the Admin Panel's "Users" tab.
+- **User Invitations Migration**: Migrated invitation management system from `/account` page to the Admin Panel's "Users" tab. Admins can now create, view, resend, and cancel user invitations directly from the centralized admin interface.
+- **Domain Rules Migration**: Migrated domain rules management from `/account` page to the Admin Panel's "Authentication" tab. Domain rules for SSO authentication are now managed alongside SSO provider configuration for better organization and workflow.
+- **Centralized Admin Interface**: Removed the "Administration" section from the `/account` page, centralizing all administrative actions in the dedicated Admin Panel for improved organization and user experience. All admin functionalities are now accessible through the Admin Panel's dedicated tabs.
+
+### Single Sign-On (SSO)
+
+- **SSO Provider Management**: Complete SSO provider management system with support for multiple provider types (Google, Microsoft Entra, Slack, Discord, GitLab, OIDC Generic, SAML Generic, Email Magic Link). Admins can create, edit, activate/deactivate, and delete SSO providers through the admin panel.
+- **Provider Type Presets**: Intuitive provider creation with predefined configurations for popular SSO providers, simplifying setup with provider-specific fields and automatic endpoint configuration.
+- **Email Magic Link Authentication**: Passwordless authentication via email magic links. Users receive a secure link via email to authenticate without a password. Includes link expiry management.
+- **Provider Validation**: Comprehensive validation system ensuring provider name uniqueness and preventing multiple active providers of the same preset type (e.g., only one active Google provider at a time).
+- **Password Authentication Toggle**: System-wide toggle to disable password authentication and CAPTCHA. When disabled, requires at least one active SSO provider (including Email Magic Link). Existing users can authenticate via SSO providers that map to their email address.
+- **SSO Callback Handling**: Robust callback handling for all SSO provider types with proper error handling and user feedback. Automatic redirect to dashboard on successful authentication.
+- **SMTP Configuration Testing**: Built-in SMTP configuration testing for Email Magic Link providers with detailed error feedback and status indicators in the admin panel.
+
+For more information about SSO configuration and usage, see the [Security Model](Security-Model) documentation.
 
 ## About the Project
 

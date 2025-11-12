@@ -112,14 +112,16 @@ For code in `src/orchestrator/`, `src/vault/`, `infra/docker-proxy/`, and `src/c
 
 For code in `src/vault/`:
 
-- **Database Models** (`src/vault/database/schema.py`) – PostgreSQL models using SQLAlchemy ORM for users, VaultSpaces, files, audit logs, share links, and system data
-- **Blueprints** (`src/vault/blueprints/`) – REST API v2 endpoints and web routes for file operations, authentication, VaultSpaces, sharing, and more
-- **Services** (`src/vault/services/`) – Business logic services (30+ services in v2.0.0): `FileStorage`, `AuditService`, `ShareLinkService`, `VaultSpaceService`, `EncryptionService`, `RateLimiter`, and more
+- **Database Models** (`src/vault/database/schema.py`) – PostgreSQL models using SQLAlchemy ORM for users, VaultSpaces, files, audit logs, share links, SSO providers, domain rules, API keys, and system data
+- **Blueprints** (`src/vault/blueprints/`) – REST API v2 endpoints and web routes for file operations, authentication, VaultSpaces, sharing, SSO, admin panel, and more
+- **Services** (`src/vault/services/`) – Business logic services (30+ services in v2.0.0): `FileStorage`, `AuditService`, `ShareLinkService`, `VaultSpaceService`, `EncryptionService`, `RateLimiter`, `SSOService`, `AdminService`, `DomainService`, `ApiKeyService`, and more
 - **Vue.js SPA Frontend** (`src/vault/static/`) – Vue.js 3 SPA with Vite, Vue Router, and Pinia for state management
 - **Client-side Encryption** – Uses Web Crypto API (AES-GCM) for client-side encryption/decryption
 - **REST API v2** – Comprehensive RESTful API with JWT authentication for all operations
 - **VaultSpaces** – Workspace system with personal spaces, each with its own encryption keys
 - **Key Management** – Hierarchical key management with VaultSpace keys and file keys, all encrypted with user master keys
+- **Admin Panel** – Centralized admin interface with dedicated tabs for Users, Authentication (SSO providers, domain rules), API Keys, and Dashboard
+- **SSO Support** – Single Sign-On (SSO) authentication with OAuth2, OIDC, SAML, and Email Magic Link providers
 - Never store encryption keys on the server; all encryption/decryption happens client-side
 
 ### Flask Blueprints & Templates
@@ -156,6 +158,39 @@ For code in `tools/cli/`:
 - Guard asynchronous worker loops with targeted `try/except` blocks
 - Keep background threads, SSE streaming, and rotation mechanics inside `RotationService`
 
+## Admin Panel Structure
+
+The Admin Panel is a centralized interface for administrative functions:
+
+### Admin Panel Tabs
+
+- **Dashboard** – Overview of system statistics, user role breakdown, storage usage, recent activity, top users by storage, quota alerts, and quick stats cards for API Keys and SSO Providers
+- **Users** – User management, user invitations, and user profile management
+- **Authentication** – SSO provider management, domain rules, and password authentication toggle
+- **API Keys** – API key generation, management, and revocation
+
+### Admin Panel Migration
+
+Administrative functionalities have been migrated from the `/account` page to the Admin Panel:
+
+- **User Management** – Moved from `/account` to Admin Panel's "Users" tab
+- **User Invitations** – Moved from `/account` to Admin Panel's "Users" tab
+- **Domain Rules** – Moved from `/account` to Admin Panel's "Authentication" tab
+- **Centralized Interface** – All admin functionalities are now accessible through the Admin Panel's dedicated tabs
+
+### Admin Dashboard Enhancements
+
+The Admin Dashboard includes enhanced statistics and monitoring:
+
+- **Enhanced Statistics** – User role breakdown, storage usage progress bars, and average metrics per user
+- **Recent Activity** – Display of the 3 most recent audit log entries with success/failure indicators
+- **Top Users by Storage** – Display of the 3 users with highest storage consumption
+- **Quota Alerts** – Display of users approaching their storage limits (≥80% usage)
+- **Quick Stats Cards** – Clickable cards for API Keys and SSO Providers with summary information
+- **Dashboard Refresh** – Manual refresh button and last update timestamp indicator
+
+**Note**: These features are available in the unreleased version and will be included in future releases.
+
 ## Testing & Verification
 
 - For Python syntax safety: `python -m compileall src/orchestrator src/vault infra/docker-proxy src/compose`
@@ -164,6 +199,8 @@ For code in `tools/cli/`:
 - For Docker Compose or shell scripts: validate with `docker compose config` and `shellcheck` where available
 - Manual smoke tests: start the stack with `./leyzenctl start`, visit `/setup` to create superadmin account, then visit the orchestrator dashboard to confirm rotation metrics stream, and the vault service to verify file encryption/decryption and VaultSpaces
 - API testing: Use REST API v2 endpoints with JWT authentication. See `docs/API_DOCUMENTATION.md` for complete API documentation
+- SSO testing: Test SSO provider configuration, Email Magic Link, and domain rules through the Admin Panel
+- Admin Panel testing: Verify admin dashboard enhancements, user management, and API key permissions through the Admin Panel
 
 ## Reporting Issues
 
@@ -181,6 +218,7 @@ Security issues should be reported privately following the [Security Policy](htt
 - [FAQ](FAQ) – Common troubleshooting steps
 - [CI/CD](CI-CD) – Automated validation and release workflows
 - [Architecture](Architecture) – Runtime internals and rotation flow
+- [SSO](SSO) – Single Sign-On (SSO) authentication, provider management, Email Magic Link, and domain rules
 - [API Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/API_DOCUMENTATION.md) – Complete REST API v2 documentation
 - [Architecture Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/ARCHITECTURE.md) – Detailed technical architecture documentation
 - [Authentication Documentation](https://github.com/3xpyth0n/leyzen-vault/blob/main/docs/AUTHENTICATION.md) – Authentication architecture and implementation details

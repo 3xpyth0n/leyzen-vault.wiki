@@ -152,6 +152,113 @@ The database schema is automatically created on first startup. Ensure PostgreSQL
 
 On first startup, visit `http://localhost:8080/setup` to create your superadmin account. The system will check if any users exist in the PostgreSQL database. If none are found, the setup endpoint will be available. After creating the first user, the setup endpoint is automatically disabled for security.
 
+## How does password change work with key re-encryption?
+
+When a user changes their password, all VaultSpace keys are automatically re-encrypted with the new master key before updating the password. This ensures that all encrypted files remain accessible after password change. The system verifies that the current password can decrypt at least one VaultSpace key before proceeding with password change, preventing password change with an incorrect password.
+
+**Note**: This feature is available in the unreleased version and will be included in future releases.
+
+## What happens if I change my password?
+
+When you change your password, all VaultSpace keys are automatically re-encrypted with the new master key before updating the password. This ensures that all encrypted files remain accessible after password change. The re-encryption process happens seamlessly without interrupting file access or service availability.
+
+**Note**: This feature is available in the unreleased version and will be included in future releases.
+
+## How do I set up SSO authentication?
+
+SSO authentication is configured through the Admin Panel's "Authentication" tab:
+
+1. **Navigate to Admin Panel** – Log in as an administrator and access the Admin Panel
+2. **Open Authentication Tab** – Click on the "Authentication" tab in the Admin Panel navigation
+3. **Create SSO Provider** – Click "Create SSO Provider" and select the provider type (Google, Microsoft Entra, Slack, Discord, GitLab, OIDC Generic, SAML Generic, Email Magic Link)
+4. **Configure Provider** – Enter provider-specific configuration (Client ID, Client Secret, URLs, etc.)
+5. **Activate Provider** – Toggle "Active" to enable the provider
+6. **Test Configuration** (Email Magic Link only): Test SMTP configuration with built-in testing
+7. **Save Provider** – Click "Save" to create the provider
+
+For detailed SSO configuration and usage, see the [SSO](SSO) documentation.
+
+## How does Email Magic Link authentication work?
+
+Email Magic Link provides passwordless authentication via email magic links:
+
+1. **User Requests Magic Link** – User enters their email address on the login page
+2. **Magic Link Generation** – System generates a secure, time-limited magic link token
+3. **Email Delivery** – Magic link is sent to the user's email address via SMTP
+4. **User Clicks Link** – User clicks the magic link in the email
+5. **Authentication** – System validates the token and authenticates the user
+6. **Redirect to Dashboard** – User is redirected to the dashboard on successful authentication
+
+Magic links have configurable expiry times (default: 10 minutes) and are single-use. For detailed configuration, see the [SSO](SSO) documentation.
+
+## Can I disable password authentication?
+
+Yes, administrators can disable password authentication and CAPTCHA, requiring users to authenticate via SSO providers only:
+
+1. **Navigate to Admin Panel** → **Authentication Tab**
+2. **Find Password Authentication Toggle** – Locate the "Password Authentication" toggle
+3. **Disable Password Authentication** – Toggle "Password Authentication" to disabled
+4. **Verify Active SSO Providers** – Ensure at least one active SSO provider (including Email Magic Link) is configured
+5. **Save Settings** – Click "Save" to apply the changes
+
+**Requirements**: If password authentication is disabled, at least one active SSO provider (including Email Magic Link) must be active.
+
+## How do domain rules work for SSO authentication?
+
+Domain rules allow administrators to map email domains to specific SSO providers, enabling domain-based authentication:
+
+1. **Navigate to Admin Panel** → **Authentication Tab**
+2. **Open Domain Rules Section** – Click on "Domain Rules" in the Authentication tab
+3. **Create New Rule** – Click "Create Domain Rule" button
+4. **Configure Rule**:
+   - **Domain Pattern**: Email domain pattern (e.g., `@example.com`, `@*.example.com`)
+   - **SSO Provider**: Select the SSO provider to use for this domain
+   - **Priority**: Rule priority (higher priority rules are evaluated first)
+5. **Save Rule** – Click "Save" to create the domain rule
+
+Users with matching email domains are automatically redirected to the configured SSO provider. For detailed configuration, see the [SSO](SSO) documentation.
+
+## Where is the Admin Panel located?
+
+The Admin Panel is accessible from the main navigation menu after logging in as an administrator. It provides a centralized interface for administrative functions:
+
+- **Dashboard** – Overview of system statistics, user role breakdown, storage usage, recent activity, top users by storage, quota alerts, and quick stats cards
+- **Users** – User management, user invitations, and user profile management
+- **Authentication** – SSO provider management, domain rules, and password authentication toggle
+- **API Keys** – API key generation, management, and revocation
+
+**Note**: Administrative functionalities have been migrated from the `/account` page to the Admin Panel for better organization and user experience.
+
+## What are the Admin Dashboard enhancements?
+
+The Admin Dashboard includes enhanced statistics and monitoring:
+
+- **Enhanced Statistics** – User role breakdown, storage usage progress bars, and average metrics per user
+- **Recent Activity** – Display of the 3 most recent audit log entries with success/failure indicators
+- **Top Users by Storage** – Display of the 3 users with highest storage consumption
+- **Quota Alerts** – Display of users approaching their storage limits (≥80% usage)
+- **Quick Stats Cards** – Clickable cards for API Keys and SSO Providers with summary information
+- **Dashboard Refresh** – Manual refresh button and last update timestamp indicator
+
+**Note**: These features are available in the unreleased version and will be included in future releases.
+
+## Can admins create API keys for any user?
+
+No, admin users can only create API keys for themselves. Super admin users can create API keys for any user. This prevents privilege escalation and ensures proper access control.
+
+**Security Note**: This permission model was updated to fix a security issue where admins could create API keys for any user, including super admins. Admins can now only create API keys for themselves, while super admins can create API keys for any user.
+
+## What happened to the Administration section on the /account page?
+
+The "Administration" section has been removed from the `/account` page and migrated to the dedicated Admin Panel:
+
+- **User Management** – Moved to Admin Panel's "Users" tab
+- **User Invitations** – Moved to Admin Panel's "Users" tab
+- **Domain Rules** – Moved to Admin Panel's "Authentication" tab
+- **Centralized Interface** – All admin functionalities are now accessible through the Admin Panel's dedicated tabs
+
+The account page now focuses solely on user account settings and profile management.
+
 Capture logs from `/orchestrator/logs` (or use the TUI logs view) and consult the [Developer Guide](Developer-Guide) before filing an issue. For security-related questions, see the [Security Model](Security-Model) documentation.
 
 ---
